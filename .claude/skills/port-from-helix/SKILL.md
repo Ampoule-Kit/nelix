@@ -9,7 +9,7 @@ Nelix is developed independently and isn't kept in sync with Helix. Port single 
 
 ## 1. Decide
 
-- Does it fit the product direction in `CLAUDE.md` and the answers in `ROADMAP.md`?
+- Does it fit the product direction in `CLAUDE.md` and `docs/vision.md`?
 - Does the bug exist here? Reproduce it first.
 - Is it merged upstream? An open pull request is unreviewed: treat it as an idea and review every line.
 - Has it already been brought over? Nelix split from Helix at commit `ffcec2e` (2026-11-20), so everything before it is included.

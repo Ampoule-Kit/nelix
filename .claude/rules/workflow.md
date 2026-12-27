@@ -1,6 +1,6 @@
 # Workflow
 
-- Look for the task in `ROADMAP.md` first. Its decision table settles many design questions; follow the answers there. If the task contradicts one, say so before building.
+- `ROADMAP.md` lists what is built and planned, and `docs/vision.md` what belongs in Nelix. If the task contradicts the vision, say so before building.
 - Keep a change to one purpose. Put refactoring and behavior changes in separate commits, and don't reformat or tidy code you aren't otherwise changing.
 - Search for an existing helper before writing one. `nelix-stdx` has path, environment and rope helpers, `nelix-core` has text and selection logic.
 - When fixing a bug, first write a test that fails because of it, then fix the cause, not the symptom.

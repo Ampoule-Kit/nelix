@@ -1,6 +1,6 @@
 ---
 name: refactor-module
-description: Split a large file or restructure Nelix code into focused modules without changing behavior. Use when asked to refactor, modularize, extract or clean up code, or for roadmap stage 1.5.
+description: Split a large file or restructure Nelix code into focused modules without changing behavior. Use when asked to refactor, modularize, extract or clean up code.
 ---
 
 # Refactor a module

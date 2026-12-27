@@ -41,7 +41,7 @@ A change to documentation only needs none of the Rust checks. CI also runs on ma
 
 ## 3. Update the documents
 
-The book, `CHANGELOG.md` if users will notice, and `ROADMAP.md` if a step is complete.
+The book, `CHANGELOG.md` if users will notice, and `ROADMAP.md` if a feature in it is complete.
 
 ## 4. Commit
 
@@ -56,7 +56,7 @@ Write the subject as an instruction, such as "Keep the cursor in place after a r
 
 ## 5. Open the pull request
 
-Only when the user asked for one. The base is `master`. Start the title with the roadmap step if there is one: `M3.2.1: Reload unmodified buffers`. In the description, say:
+Only when the user asked for one. The base is `master`. In the description, say:
 
 - what changes for the user, and why
 - choices a reviewer should look at

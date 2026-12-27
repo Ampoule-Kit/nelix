@@ -12,5 +12,5 @@ paths:
 - Add a line to the unreleased section of `CHANGELOG.md` for anything users notice. Leave out refactors, dependency updates and CI.
 - Follow the style guide, `docs/writing.md`, for words, keys and examples. Run `cargo xtask docs-check` after changing the book. When you move a page, add its old address to `book/book.toml`.
 - Write for someone using the editor, in plain words and short sentences. Say what it does and how to use it, not how it is built.
-- When a change completes a roadmap step, tick it in `ROADMAP.md` as "How to use this document" describes there.
+- When a change completes a feature in `ROADMAP.md`, tick it there. Keep that file to one short line for each feature, without decisions or notes.
 - If you change the crate structure or a core concept, update `docs/architecture.md`.

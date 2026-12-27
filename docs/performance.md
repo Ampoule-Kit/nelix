@@ -4,7 +4,7 @@ How fast Nelix should be, how to measure it and where the time goes.
 
 ## Targets
 
-On an ordinary laptop (decision D6 in the [roadmap](../ROADMAP.md)):
+On an ordinary laptop:
 
 - A file opens in under 50 ms.
 - 99% of key presses are drawn within 16 ms.
