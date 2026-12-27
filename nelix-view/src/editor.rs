@@ -47,7 +47,7 @@ use std::{
 
 use tokio::{
     sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel},
-    time::{Duration, Instant, Sleep, sleep},
+    time::{Duration, Instant, Sleep, sleep, sleep_until},
 };
 
 use anyhow::{Error, anyhow, bail};
@@ -68,6 +68,7 @@ use arc_swap::{
 };
 
 mod config;
+mod messages;
 pub mod settings;
 pub use config::*;
 
@@ -123,7 +124,7 @@ pub struct Editor {
     /// confirmed.
     pub last_selection: Option<(Selection, FoldsSnapshot)>,
 
-    pub status_msg: Option<(Cow<'static, str>, Severity)>,
+    messages: messages::Messages,
     pub autoinfo: Option<Info>,
 
     pub config: Arc<dyn DynAccess<Config>>,
@@ -275,7 +276,7 @@ impl Editor {
                 Arc::clone(&config),
                 |config: &Config| &config.clipboard_provider,
             ))),
-            status_msg: None,
+            messages: Default::default(),
             autoinfo: None,
             idle_timer: Box::pin(sleep(conf.idle_timeout)),
             redraw_timer: Box::pin(sleep(Duration::MAX)),
@@ -357,42 +358,65 @@ impl Editor {
     }
 
     pub fn clear_status(&mut self) {
-        self.status_msg = None;
+        self.messages.clear();
     }
 
     #[inline]
     pub fn set_status<T: Into<Cow<'static, str>>>(&mut self, status: T) {
         let status = status.into();
         log::debug!("editor status: {}", status);
-        self.status_msg = Some((status, Severity::Info));
+        self.show_message(status, Severity::Info);
+    }
+
+    /// Shows the result of something that the user did. Use [`Self::notify`] for something that
+    /// happened by itself.
+    pub fn show_message<T: Into<Cow<'static, str>>>(&mut self, message: T, severity: Severity) {
+        self.messages.show(message.into(), severity, Instant::now());
+    }
+
+    /// Shows a message about something that happened by itself, such as in a language server. It
+    /// waits if there is a message that the user hasn't had time to read.
+    pub fn notify<T: Into<Cow<'static, str>>>(&mut self, message: T, severity: Severity) {
+        let message = message.into();
+        log::debug!("editor notification: {}", message);
+        self.messages.notify(message, severity, Instant::now());
+    }
+
+    /// Shows how far background work is if there is no other message. `None` when it is done.
+    pub fn show_progress(&mut self, progress: Option<String>) {
+        self.messages
+            .progress(progress.map(Cow::from), Instant::now());
     }
 
     #[inline]
     pub fn set_error<T: Into<Cow<'static, str>>>(&mut self, error: T) {
         let error = error.into();
         log::debug!("editor error: {}", error);
-        self.status_msg = Some((error, Severity::Error));
+        self.show_message(error, Severity::Error);
     }
 
     #[inline]
     pub fn set_warning<T: Into<Cow<'static, str>>>(&mut self, warning: T) {
         let warning = warning.into();
         log::warn!("editor warning: {}", warning);
-        self.status_msg = Some((warning, Severity::Warning));
+        self.show_message(warning, Severity::Warning);
     }
 
     #[inline]
     pub fn get_status(&self) -> Option<(&Cow<'static, str>, &Severity)> {
-        self.status_msg.as_ref().map(|(status, sev)| (status, sev))
+        self.messages.shown()
     }
 
     /// Returns true if the current status is an error
     #[inline]
     pub fn is_err(&self) -> bool {
-        self.status_msg
-            .as_ref()
-            .map(|(_, sev)| *sev == Severity::Error)
-            .unwrap_or(false)
+        self.get_status()
+            .is_some_and(|(_, severity)| *severity == Severity::Error)
+    }
+
+    /// Returns true if the current status is an error from something that the user did
+    pub fn is_command_err(&self) -> bool {
+        self.messages.is_command_error()
     }
 
     pub fn unset_theme_preview(&mut self) -> anyhow::Result<()> {
@@ -1291,6 +1315,7 @@ impl Editor {
         // the loop only runs once or twice and would be better implemented with a recursion + const generic
         // however due to limitations with async functions that can not be implemented right now
         loop {
+            let next_message = self.messages.next_turn();
             tokio::select! {
                 biased;
 
@@ -1319,6 +1344,11 @@ impl Editor {
                             self.redraw_timer.as_mut().reset(timeout)
                         }
                     }
+                }
+
+                _ = sleep_until(next_message.unwrap_or_else(Instant::now)), if next_message.is_some() => {
+                    self.messages.advance(Instant::now());
+                    return EditorEvent::Redraw
                 }
 
                 _ = &mut self.redraw_timer  => {

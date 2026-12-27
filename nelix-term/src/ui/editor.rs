@@ -404,7 +404,7 @@ impl EditorView {
     /// is not a `KeyEvent`. In these cases any pending keys/on next
     /// key callbacks must be canceled.
     fn handle_non_key_input(&mut self, cxt: &mut commands::Context) {
-        cxt.editor.status_msg = None;
+        cxt.editor.clear_status();
         cxt.editor.reset_idle_timer();
         // HACKS: create a fake key event that will never trigger any actual map
         // and therefore simply acts as "dismiss"
@@ -493,7 +493,7 @@ impl Component for EditorView {
                 canonicalize_key(&mut key);
 
                 // clear status
-                cx.editor.status_msg = None;
+                cx.editor.clear_status();
 
                 let mode = cx.editor.mode();
                 let is_new_sequence =
@@ -686,7 +686,7 @@ impl Component for EditorView {
                 area.width as usize,
                 cx.editor.theme.get("ui.text"),
             );
-        } else if let Some((status_msg, severity)) = &cx.editor.status_msg {
+        } else if let Some((status_msg, severity)) = cx.editor.get_status() {
             status_msg_width = status_msg.width();
             use nelix_view::editor::Severity;
             let style = if *severity == Severity::Error {

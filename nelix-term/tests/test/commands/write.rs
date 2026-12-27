@@ -897,6 +897,29 @@ async fn writing_through_a_chain_of_symlinks_keeps_the_links() -> anyhow::Result
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_failed_write_is_reported_when_other_files_are_written() -> anyhow::Result<()> {
+    let unwritable = helpers::UnwritablePath::new()?;
+    let writable = tempfile::NamedTempFile::new()?;
+    let mut app = helpers::AppBuilder::new()
+        .with_file(unwritable.path(), None)
+        .build()?;
+
+    test_key_sequence(
+        &mut app,
+        Some(&format!(
+            "ihello<esc>:o {}<ret>ihello<esc>:wa<ret>",
+            writable.path().display()
+        )),
+        Some(&|app| {
+            assert!(!doc!(app.editor).is_modified());
+            assert!(app.editor.is_err(), "{:?}", app.editor.get_status());
+        }),
+        false,
+    )
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn test_symlink_write_fail() -> anyhow::Result<()> {
     #[cfg(unix)]
     use std::os::unix::fs::symlink;

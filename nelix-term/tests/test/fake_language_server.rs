@@ -12,6 +12,8 @@
 //! - `prefixed`: with an edit, and the completion is `$some-name`
 //! - `snippet:<text>`: with an edit, and the completion inserts `<text>` as a snippet
 //! - `slow-start`: with an edit, and the server isn't initialized before the release file exists
+//! - `messages`: with an edit, and once the release file exists, the server ends some work and shows
+//!   the message `from server`
 //! - `watch`: with an edit, and the server asks for changes to `*.watched` files around the first
 //!   opened file. It adds a line to `<release file>.changed` for each: the kind of change and URI
 //!
@@ -85,6 +87,25 @@ fn main() -> io::Result<()> {
                 let uri = change["uri"].as_str().unwrap_or_default();
                 log.write_all(format!("{} {uri}\n", change["type"]).as_bytes())?;
             }
+        }
+        if method == "initialized" && reply == "messages" {
+            let release = release.clone();
+            thread::spawn(move || {
+                wait_for(&release);
+                for value in [
+                    json!({ "kind": "begin", "title": "check" }),
+                    json!({ "kind": "end" }),
+                ] {
+                    send(json!({
+                        "method": "$/progress",
+                        "params": { "token": "check", "value": value },
+                    }))?;
+                }
+                send(json!({
+                    "method": "window/showMessage",
+                    "params": { "type": 3, "message": "from server" },
+                }))
+            });
         }
         if method == "initialize" && reply == "slow-start" {
             wait_for(&release);

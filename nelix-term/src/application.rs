@@ -357,7 +357,7 @@ impl Application {
                         nelix_event::status::Severity::Warning => Severity::Warning,
                         nelix_event::status::Severity::Error => Severity::Error,
                     };
-                    self.editor.status_msg = Some((msg.message, severity));
+                    self.editor.show_message(msg.message, severity);
                     nelix_event::request_redraw();
                 }
                 Some(callback) = self.jobs.wait_futures.next() => {
@@ -697,6 +697,11 @@ impl Application {
             return;
         }
 
+        // `:write-all` may have failed to save another file, which matters more.
+        if self.editor.is_command_err() {
+            return;
+        }
+
         let lines = doc_save_event.text.len_lines();
         let size = doc_save_event.text.len_bytes();
 
@@ -987,7 +992,7 @@ impl Application {
                                             server_id,
                                         );
                                     }
-                                    self.editor.clear_status();
+                                    self.editor.show_progress(None);
 
                                     // we want to render to clear any leftover spinners or messages
                                     return;
@@ -1013,7 +1018,7 @@ impl Application {
                                 if let Some(message) = message {
                                     status.push_str(message);
                                 }
-                                self.editor.set_status(status);
+                                self.editor.show_progress(Some(status));
                             }
                         }
 
@@ -1045,7 +1050,7 @@ impl Application {
                         // `:lsp-restart` already removed the server, but not its diagnostics.
                         if let Some(server) = self.editor.language_server_by_id(server_id) {
                             let status = format!("Language server exited: {}", server.name());
-                            self.editor.set_status(status);
+                            self.editor.notify(status, Severity::Info);
                         }
 
                         // LSPs may produce diagnostics for files that haven't been opened in nelix,
@@ -1296,11 +1301,12 @@ impl Application {
 
     fn handle_show_message(&mut self, message_type: lsp::MessageType, message: String) {
         if self.config.load().editor.lsp.display_messages {
-            match message_type {
-                lsp::MessageType::ERROR => self.editor.set_error(message),
-                lsp::MessageType::WARNING => self.editor.set_warning(message),
-                _ => self.editor.set_status(message),
-            }
+            let severity = match message_type {
+                lsp::MessageType::ERROR => Severity::Error,
+                lsp::MessageType::WARNING => Severity::Warning,
+                _ => Severity::Info,
+            };
+            self.editor.notify(message, severity);
         }
     }
 
