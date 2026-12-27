@@ -6,10 +6,10 @@ use std::{
 
 mod changes;
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 use log::warn;
 use nelix_core::{hashmap, syntax::Highlight};
-use nelix_loader::merge_toml_values;
+use nelix_loader::{config_file::mistakes::Mistake, merge_toml_values};
 use serde::{Deserialize, Deserializer};
 use std::sync::LazyLock;
 use toml::{Value, map::Map};
@@ -117,14 +117,17 @@ impl Loader {
     }
 
     /// Loads a theme searching directories in priority order.
-    pub fn load(&self, name: &str) -> Result<Theme> {
+    ///
+    /// If parts of it had to be left out, it also returns a message about that for the user. All
+    /// mistakes are in the log.
+    pub fn load(&self, name: &str) -> Result<(Theme, Option<String>)> {
         let (theme, warnings) = self.load_with_warnings(name)?;
 
-        for warning in warnings {
+        for warning in &warnings {
             warn!("Theme '{}': {}", name, warning);
         }
 
-        Ok(theme)
+        Ok((theme, summary(name, &warnings)))
     }
 
     /// Loads a theme searching directories in priority order, returning any warnings
@@ -226,10 +229,12 @@ impl Loader {
 
     // Loads the theme data as `toml::Value`
     fn load_toml(&self, path: PathBuf) -> Result<Value> {
-        let data = std::fs::read_to_string(path)?;
-        let value = toml::from_str(&data)?;
-
-        Ok(value)
+        let data = match std::fs::read_to_string(&path) {
+            Ok(data) => data,
+            Err(err) => bail!(Mistake::unreadable(path, &err).to_string()),
+        };
+        toml::from_str(&data)
+            .map_err(|err| anyhow!(Mistake::in_syntax(path, &data, &err).to_string()))
     }
 
     /// Returns the path to the theme with the given name
@@ -280,6 +285,16 @@ impl Loader {
     pub fn base16_default(&self) -> Theme {
         BASE16_DEFAULT_THEME.clone()
     }
+}
+
+/// Fits the mistakes in a theme on one line.
+fn summary(name: &str, warnings: &[String]) -> Option<String> {
+    let (first, more) = warnings.split_first()?;
+    let mut summary = format!("Theme '{name}': {first}");
+    if !more.is_empty() {
+        summary.push_str(&format!(" (and {} more)", more.len()));
+    }
+    Some(summary)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -358,7 +373,7 @@ fn build_theme_values(
         .and_then(|value| match palette.parse_style_array(value) {
             Ok(styles) => Some(styles),
             Err(err) => {
-                warnings.push(err);
+                warnings.push(format!("`rainbow`: {err}"));
                 None
             }
         })
@@ -376,7 +391,7 @@ fn build_theme_values(
     for (name, style_value) in values {
         let mut style = Style::default();
         if let Err(err) = palette.parse_style(&mut style, style_value) {
-            warnings.push(format!("Failed to parse style for key {name:?}. {err}"));
+            warnings.push(format!("`{name}`: {err}"));
         }
 
         // these are used both as UI and as highlights
@@ -577,7 +592,7 @@ impl ThemePalette {
         if let Ok(index) = s.parse::<u8>() {
             return Ok(Color::Indexed(index));
         }
-        Err(format!("Malformed ANSI: {}", s))
+        Err(format!("Unknown color: {}", s))
     }
 
     fn parse_value_as_str(value: &Value) -> Result<&str, String> {
@@ -676,8 +691,9 @@ impl TryFrom<Value> for ThemePalette {
 
         let mut palette = HashMap::with_capacity(map.len());
         for (name, value) in map {
-            let value = Self::parse_value_as_str(&value)?;
-            let color = Self::string_to_rgb(value)?;
+            let color = Self::parse_value_as_str(&value)
+                .and_then(Self::string_to_rgb)
+                .map_err(|err| format!("`palette.{name}`: {err}"))?;
             palette.insert(name, color);
         }
 
@@ -688,6 +704,28 @@ impl TryFrom<Value> for ThemePalette {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mistake_says_where_it_is() {
+        let text = "rainbow = ['pinkish']\n'ui.text' = 'ink'\n[palette]\nink = 'blackish'";
+        let (_, warnings) = Theme::from_toml(toml::from_str(text).unwrap());
+        let expected = [
+            "`palette.ink`: Unknown color: blackish",
+            "`rainbow`: Unknown color: pinkish",
+            "`ui.text`: Unknown color: ink",
+        ];
+        assert_eq!(warnings, expected);
+    }
+
+    #[test]
+    fn mistakes_are_summed_up_on_one_line() {
+        let warnings = ["first", "second", "third"].map(String::from);
+        assert_eq!(summary("mine", &[]), None);
+        let one = summary("mine", &warnings[..1]);
+        assert_eq!(one.as_deref(), Some("Theme 'mine': first"));
+        let all = summary("mine", &warnings);
+        assert_eq!(all.as_deref(), Some("Theme 'mine': first (and 2 more)"));
+    }
 
     #[test]
     fn third_party_themes_are_found_after_own_themes() {
@@ -711,7 +749,7 @@ mod tests {
         let loader = Loader::new(&[dir.path().to_path_buf()]);
         assert!(loader.load("vendored").is_ok());
         // The own theme wins, and may inherit from the third-party theme it shadows.
-        let theme = loader.load("both").unwrap();
+        let (theme, _) = loader.load("both").unwrap();
         assert_eq!(theme.get("ui.text").fg, Some(Color::Rgb(0x33, 0x33, 0x33)));
     }
 

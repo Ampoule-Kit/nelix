@@ -133,7 +133,11 @@ impl Application {
             handlers,
             workspace_trust,
         );
-        Self::load_configured_theme(&mut editor, &config.load(), &mut terminal, theme_mode);
+        if let Some(problem) =
+            Self::load_configured_theme(&mut editor, &config.load(), &mut terminal, theme_mode)
+        {
+            editor.notify(problem, Severity::Error);
+        }
 
         let keys = Box::new(Map::new(Arc::clone(&config), |config: &Config| {
             &config.keys
@@ -511,7 +515,7 @@ impl Application {
             nelix_core::config::user_lang_loader(&self.editor.workspace_trust);
         mistakes.extend(language_mistakes);
         self.editor.syn_loader.store(Arc::new(lang_loader));
-        Self::load_configured_theme(
+        let theme_problem = Self::load_configured_theme(
             &mut self.editor,
             &config,
             &mut self.terminal,
@@ -548,47 +552,54 @@ impl Application {
                 let message = format!("{mistake} (and {} more)", more.len());
                 self.editor.set_error(message);
             }
-            (Ok(()), None) => {}
+            (Ok(()), None) => {
+                if let Some(problem) = theme_problem {
+                    self.editor.set_error(problem);
+                }
+            }
         }
     }
 
-    /// Load the theme set in configuration
+    /// Load the theme set in configuration. Returns a message for the user if something is wrong
+    /// with it.
     fn load_configured_theme(
         editor: &mut Editor,
         config: &Config,
         terminal: &mut Terminal,
         mode: Option<theme::Mode>,
-    ) {
+    ) -> Option<String> {
         let true_color = terminal.backend().supports_true_color()
             || config.editor.true_color
             || crate::true_color();
+        let mut problem = None;
         let theme = config
             .theme
             .as_ref()
             .and_then(|theme_config| {
-                let theme = theme_config.choose(mode);
-                editor
-                    .theme_loader
-                    .load(theme)
-                    .map_err(|e| {
-                        log::warn!("failed to load theme `{}` - {}", theme, e);
-                        e
-                    })
-                    .ok()
-                    .filter(|theme| {
-                        let colors_ok = true_color || theme.is_16_color();
-                        if !colors_ok {
-                            log::warn!(
-                                "loaded theme `{}` but cannot use it because true color \
-                                support is not enabled",
-                                theme.name()
-                            );
-                        }
-                        colors_ok
-                    })
+                let name = theme_config.choose(mode);
+                let (theme, mistakes) = match editor.theme_loader.load(name) {
+                    Ok(loaded) => loaded,
+                    Err(err) => {
+                        log::warn!("failed to load theme `{name}` - {err}");
+                        problem = Some(format!("Could not load theme '{name}': {err}"));
+                        return None;
+                    }
+                };
+                if !true_color && !theme.is_16_color() {
+                    log::warn!(
+                        "loaded theme `{name}` but cannot use it because true color \
+                        support is not enabled"
+                    );
+                    return None;
+                }
+                problem = mistakes;
+                Some(theme)
             })
             .unwrap_or_else(|| editor.theme_loader.default_theme(true_color));
-        let _ = editor.set_theme(theme);
+        if let Err(err) = editor.set_theme(theme) {
+            problem = Some(err.to_string());
+        }
+        problem
     }
 
     #[cfg(windows)]
@@ -820,12 +831,15 @@ impl Application {
                 let mode_changed = self.theme_mode.as_ref().is_none_or(|m| m != &mode);
                 if mode_changed && config.theme.as_ref().is_some_and(|t| t.is_adaptive()) {
                     self.theme_mode = Some(mode);
-                    Self::load_configured_theme(
+                    let problem = Self::load_configured_theme(
                         &mut self.editor,
                         &config,
                         &mut self.terminal,
                         self.theme_mode,
                     );
+                    if let Some(problem) = problem {
+                        self.editor.notify(problem, Severity::Error);
+                    }
                     true
                 } else {
                     false

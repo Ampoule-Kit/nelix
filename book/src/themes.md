@@ -45,6 +45,9 @@ The easiest way is to change a theme you like.
 3. Choose `mine` in the settings menu, or run `:theme mine`. After you change the
    file, run `:config-reload` to see the result.
 
+If there is a mistake in the file, such as a color that doesn't exist, a message
+says where. `:log-open` shows all of them if there are more.
+
 Leave out `inherits` to start from nothing. `default` and `base16_default` can't be used
 as the name of your theme.
 

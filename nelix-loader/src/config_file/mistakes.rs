@@ -31,6 +31,16 @@ impl Mistake {
         }
     }
 
+    /// A mistake in the TOML of a file with this text.
+    pub fn in_syntax(file: PathBuf, text: &str, error: &toml::de::Error) -> Self {
+        Self {
+            file,
+            line: error.span().map(|span| line_at(text, span.start)),
+            steps: Vec::new(),
+            message: error.message().to_owned(),
+        }
+    }
+
     /// A mistake in the languages that can't be told apart further.
     pub fn in_languages(message: String) -> Self {
         Self {
@@ -74,12 +84,7 @@ impl<'a> Lenient<'a> {
         let (mut table, errors) = DeTable::parse_recoverable(text);
         let mistakes: Vec<_> = errors
             .iter()
-            .map(|error| Mistake {
-                file: file.clone(),
-                line: error.span().map(|span| line_at(text, span.start)),
-                steps: Vec::new(),
-                message: error.message().to_owned(),
-            })
+            .map(|error| Mistake::in_syntax(file.clone(), text, error))
             .collect();
         // What the parser guessed on a line with a mistake isn't what the user meant.
         let lines: Vec<_> = mistakes.iter().filter_map(|mistake| mistake.line).collect();
