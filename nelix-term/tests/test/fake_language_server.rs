@@ -11,6 +11,8 @@
 //! - `diagnostics`: with an edit, and each opened file gets a diagnostic
 //! - `prefixed`: with an edit, and the completion is `$some-name`
 //! - `snippet:<text>`: with an edit, and the completion inserts `<text>` as a snippet
+//! - `documentation:<json>`: with an edit, and the completion has `<json>` as its documentation. It is
+//!   `unsupported` instead if the editor doesn't say that it can show Markdown there
 //! - `slow-start`: with an edit, and the server isn't initialized before the release file exists
 //! - `messages`: with an edit, and once the release file exists, the server ends some work and shows
 //!   the message `from server`
@@ -37,6 +39,7 @@ fn main() -> io::Result<()> {
 
     let mut completions = 0;
     let mut watching = false;
+    let mut shows_markdown = false;
     let mut stdin = io::stdin().lock();
     while let Some(message) = read(&mut stdin)? {
         let (Some(method), id) = (message["method"].as_str(), &message["id"]) else {
@@ -107,6 +110,11 @@ fn main() -> io::Result<()> {
                 }))
             });
         }
+        if method == "initialize" {
+            let completion = &message["params"]["capabilities"]["textDocument"]["completion"];
+            let formats = completion["completionItem"]["documentationFormat"].as_array();
+            shows_markdown = formats.is_some_and(|formats| formats.contains(&json!("markdown")));
+        }
         if method == "initialize" && reply == "slow-start" {
             wait_for(&release);
         }
@@ -125,6 +133,20 @@ fn main() -> io::Result<()> {
                     "label": "snippet",
                     "insertText": snippet,
                     "insertTextFormat": 2,
+                });
+                send(json!({ "id": id, "result": [item] }))?;
+                continue;
+            }
+            if let Some(documentation) = reply.strip_prefix("documentation:") {
+                let documentation = if shows_markdown {
+                    serde_json::from_str(documentation)?
+                } else {
+                    json!("unsupported")
+                };
+                let item = json!({
+                    "label": "documented",
+                    "detail": "the detail",
+                    "documentation": documentation,
                 });
                 send(json!({ "id": id, "result": [item] }))?;
                 continue;

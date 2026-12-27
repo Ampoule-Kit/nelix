@@ -474,38 +474,32 @@ impl Component for Completion {
         let doc = doc!(cx.editor);
         let language = doc.language_name().unwrap_or("");
 
-        let markdowned = |lang: &str, detail: Option<&str>, doc: Option<&str>| {
-            let md = match (detail, doc) {
-                (Some(detail), Some(doc)) => format!("```{lang}\n{detail}\n```\n{doc}"),
-                (Some(detail), None) => format!("```{lang}\n{detail}\n```"),
-                (None, Some(doc)) => doc.to_string(),
-                (None, None) => String::new(),
-            };
-            Markdown::new(md, cx.editor.syn_loader.clone())
-        };
+        let markdown = |contents: String| Markdown::new(contents, cx.editor.syn_loader.clone());
 
         let mut markdown_doc = match option {
-            CompletionItem::Lsp(option) => match &option.item.documentation {
-                Some(lsp::Documentation::String(contents))
-                | Some(lsp::Documentation::MarkupContent(lsp::MarkupContent {
-                    kind: lsp::MarkupKind::PlainText,
-                    value: contents,
-                })) => markdowned(language, option.item.detail.as_deref(), Some(contents)),
-                Some(lsp::Documentation::MarkupContent(lsp::MarkupContent {
-                    kind: lsp::MarkupKind::Markdown,
-                    value: contents,
-                })) => markdowned(language, option.item.detail.as_deref(), Some(contents)),
-                None if option.item.detail.is_some() => {
-                    markdowned(language, option.item.detail.as_deref(), None)
+            CompletionItem::Lsp(option) => {
+                let detail = option.item.detail.as_deref();
+                let detail = detail.map(|detail| format!("```{language}\n{detail}\n```\n"));
+                match &option.item.documentation {
+                    Some(lsp::Documentation::String(text))
+                    | Some(lsp::Documentation::MarkupContent(lsp::MarkupContent {
+                        kind: lsp::MarkupKind::PlainText,
+                        value: text,
+                    })) => markdown(detail.unwrap_or_default()).with_plain_text(text.clone()),
+                    Some(lsp::Documentation::MarkupContent(lsp::MarkupContent {
+                        kind: lsp::MarkupKind::Markdown,
+                        value: contents,
+                    })) => markdown(detail.unwrap_or_default() + contents),
+                    None => match detail {
+                        Some(detail) => markdown(detail),
+                        None => return,
+                    },
                 }
+            }
+            CompletionItem::Other(option) => match &option.documentation {
+                Some(documentation) => markdown(documentation.clone()),
                 None => return,
             },
-            CompletionItem::Other(option) => {
-                let Some(doc) = option.documentation.as_deref() else {
-                    return;
-                };
-                markdowned(language, None, Some(doc))
-            }
         };
 
         let popup_area = self.popup.area(area, cx.editor);

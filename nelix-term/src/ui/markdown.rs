@@ -137,6 +137,8 @@ pub fn highlighted_code_block<'a>(
 
 pub struct Markdown {
     contents: String,
+    /// Shown below `contents` as it is.
+    plain_text: String,
 
     config_loader: Arc<ArcSwap<syntax::Loader>>,
 }
@@ -160,8 +162,15 @@ impl Markdown {
     pub fn new(contents: String, config_loader: Arc<ArcSwap<syntax::Loader>>) -> Self {
         Self {
             contents,
+            plain_text: String::new(),
             config_loader,
         }
+    }
+
+    /// Adds text below the Markdown that is shown as it is, without parsing it.
+    pub fn with_plain_text(mut self, text: String) -> Self {
+        self.plain_text = text;
+        self
     }
 
     pub fn parse(&self, theme: Option<&Theme>) -> tui::text::Text<'_> {
@@ -349,6 +358,14 @@ impl Markdown {
             && line.0.is_empty()
         {
             lines.pop();
+        }
+
+        let plain_text = self.plain_text.trim_end().replace('\t', "    ");
+        if !plain_text.is_empty() {
+            if !lines.is_empty() {
+                lines.push(Spans::default());
+            }
+            lines.extend(styled_multiline_text(&plain_text, text_style).lines);
         }
 
         Text::from(lines)
