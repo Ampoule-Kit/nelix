@@ -5,14 +5,15 @@ Pushing a version tag to GitHub releases Nelix. The
 tests it, installs and starts every package, and then waits for one approval. After
 that it publishes everything on
 [GitHub Releases](https://github.com/MorneVenter/nelix/releases): archives, Debian
-packages and AppImages, the source with all grammars, the install script, and checksums.
+packages and AppImages, the source with all grammars, the install scripts, and checksums.
 
-Homebrew and winget follow in [milestone 10](../ROADMAP.md#m10-package-managers). Dry runs
-already try the files for them, but nothing is published there.
+That is the only place where we publish. People install and update Nelix with an install
+script, or with a file from the release page. We don't publish to package managers.
 
-> [!IMPORTANT]
-> `26.12` is a beta. The first proper release, in 2027, has to wait until milestones 1 to
-> 9 in the [roadmap](../ROADMAP.md) are done.
+The scripts are `contrib/install.sh` for Linux and macOS and `contrib/install.ps1` for
+Windows. The one in a release always installs that release, and the address in the
+[install guide](../book/src/install.md) always leads to the one of the latest release.
+Running it again updates Nelix, so every release has to keep these file names.
 
 - [Set up once](#set-up-once)
 - [Try a release first](#try-a-release-first)
@@ -46,16 +47,16 @@ A dry run can't try the signing, the approval and the upload.
 
 ## Release
 
-Versions are the year and month, such as `27.05` for May 2027. A later fix for that
-version is `27.05.1`. Tags have exactly this form. `Cargo.toml` needs three numbers
+Versions are the year and month that a release is for, such as `27.05` for May 2027. It
+can come out a little earlier: `27.01` came out in December 2026. Dates are always the real
+day of the release. A later fix for that version is `27.05.1`. Tags have exactly this form. `Cargo.toml` needs three numbers
 without leading zeros: `27.5.0` and `27.5.1`.
 
 1. On a branch:
    - Set `version` under `[workspace.package]` in `Cargo.toml`, and run `cargo check`
      to update `Cargo.lock`.
    - In `CHANGELOG.md`, give the version its date: `# 27.05 (2027-05-28)`. The text
-     below that heading becomes the release notes. For a beta, say so in the first line:
-     its number and its tag look like any other. Compare it with the
+     below that heading becomes the release notes. Compare it with the
      [changes since the last release](https://github.com/MorneVenter/nelix/compare).
      Leave out what users don't notice, such as refactoring and CI.
    - In `contrib/Nelix.appdata.xml`, add the version with the same date at the top of
@@ -111,7 +112,7 @@ bad one only get rid of it by updating. If it does harm, such as losing text, wi
 it first:
 
 1. **GitHub.** This removes the downloads. The release before it becomes the latest,
-   which the install script then uses. The tag stays:
+   which the install scripts then use. The tag stays:
 
    ```sh
    gh release delete 27.05 --repo MorneVenter/nelix

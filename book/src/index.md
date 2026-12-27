@@ -81,10 +81,15 @@ On Linux and macOS:
 curl -fsSL https://github.com/MorneVenter/nelix/releases/latest/download/install.sh | sh
 ```
 
-On Windows, [download the archive](install.md#archives) and unpack it. There are also
-[packages for Debian and others](install.md).
+On Windows, in PowerShell:
 
-Nelix is in beta, so expect some rough edges.
+```powershell
+irm https://github.com/MorneVenter/nelix/releases/latest/download/install.ps1 | iex
+```
+
+Run the same command again to update. You can also download Nelix from the
+[releases page](https://github.com/MorneVenter/nelix/releases). The
+[install guide](install.md) explains both.
 
 Then start it with `nlx`. If you are new to modal editors, spend
 [your first hour](first-hour.md) with the guide. If you aren't, read what is

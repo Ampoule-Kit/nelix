@@ -17,7 +17,6 @@ on:
       - '.github/actions/**'
       - 'contrib/**'
       - 'nelix-term/Cargo.toml'
-      - 'xtask/src/release/**'
       - 'xtask/src/release.rs'
 
 concurrency:
@@ -250,7 +249,7 @@ jobs:
           merge-multiple: true
 
       # Fails if a package is missing.
-      - name: Add checksums and package manager files
+      - name: Add the install scripts, checksums and release notes
         run: cargo xtask release-files dist
 
       - uses: actions/upload-artifact@v7
@@ -258,8 +257,8 @@ jobs:
           name: release-files
           path: |
             dist/SHA256SUMS
-            dist/install.sh
-            dist/channels
+            dist/install.*
+            dist/notes.md
           if-no-files-found: error
           overwrite: true
 
@@ -367,19 +366,6 @@ jobs:
           done
           python3 .github/scripts/try-package.py "$VERSION" "$GITHUB_SHA" ~/.local/bin/nlx
 
-      # The formula as it will be published, except that it finds the archive here. Homebrew isn't
-      # published yet (roadmap M10), so it is only tried in dry runs and can't hold up a release.
-      - name: Homebrew
-        if: ${{ !cancelled() && github.event_name != 'push' }}
-        run: |
-          brew tap-new --no-git nelix/try
-          formula=$(brew --repository nelix/try)/Formula/nelix.rb
-          sed "s|https://github.com/.*/releases/download/$VERSION/|file://$PWD/dist/|" \
-            dist/channels/nelix.rb > "$formula"
-          brew install nelix/try/nelix
-          brew test nelix/try/nelix
-          python3 .github/scripts/try-package.py "$VERSION" "$GITHUB_SHA" "$(brew --prefix)/bin/nlx"
-
   try-windows:
     name: Try (${{ matrix.arch }}-windows)
     needs: [check, assemble]
@@ -416,36 +402,28 @@ jobs:
           7z x "dist/$NAME.zip"
           python .github/scripts/try-package.py "$VERSION" "$GITHUB_SHA" "$NAME/nlx.exe"
 
-      # The manifests as they will be published, except that they find the archive here. As with
-      # Homebrew, only in dry runs until M10.
-      - name: winget
-        if: ${{ !cancelled() && github.event_name != 'push' }}
-        shell: pwsh
+      # In the PowerShell that every Windows has. It must also refuse to replace a Nelix that is
+      # running, and leave that one working.
+      - name: Install script
+        if: ${{ !cancelled() }}
+        shell: powershell
         run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          $env:Path += ";$env:LOCALAPPDATA\Microsoft\WindowsApps"
-          # The Arm runners don't have it.
-          if (-not (Get-Command winget -ErrorAction Ignore)) {
-            Install-Module Microsoft.WinGet.Client -Force
-            Repair-WinGetPackageManager -Latest -Force
-          }
-          winget --version
-          winget validate --manifest dist/channels/winget --disable-interactivity
-          Copy-Item -Recurse dist/channels/winget try-winget
-          $installer = 'try-winget/MorneVenter.Nelix.installer.yaml'
-          (Get-Content $installer) -replace 'https://github.com/.*/releases/download/[^/]+/', 'http://127.0.0.1:8000/' |
-            Set-Content $installer
-          $server = Start-Process python -ArgumentList '-m', 'http.server', '8000', '--bind', '127.0.0.1', '--directory', 'dist' -PassThru
-          try {
-            winget settings --enable LocalManifestFiles
-            winget install --manifest try-winget --accept-package-agreements --accept-source-agreements --disable-interactivity
-          } finally {
-            Stop-Process $server
-          }
-          # A new terminal would have the changed PATH. It goes last, because the user's part has a
-          # python.exe that only opens the Microsoft Store.
-          $env:Path += ';' + [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine')
-          python .github/scripts/try-package.py $env:VERSION $env:GITHUB_SHA nlx
+          $env:NELIX_DOWNLOAD_URL = ([uri]"$PWD\dist").AbsoluteUri
+          foreach ($time in 1, 2) { Get-Content -Raw dist/install.ps1 | Invoke-Expression }
+          $app = "$env:LOCALAPPDATA\Programs\nelix"
+          $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';'
+          if (@($path -eq $app).Count -ne 1) { throw "The user's PATH has to contain $app once: $path" }
+
+          $file = [IO.File]::Open("$app\runtime\tutor", 'Open', 'Read', 'Read')
+          $refused = $false
+          try { Get-Content -Raw dist/install.ps1 | Invoke-Expression } catch { $refused = "$_" -match 'is in use' }
+          $file.Dispose()
+          if (-not $refused) { throw 'The script did not say that Nelix is in use' }
+          $left = @(Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter 'nelix-install.*')
+          if ($left) { throw "The script left files behind: $left" }
+
+          python .github/scripts/try-package.py $env:VERSION $env:GITHUB_SHA "$app\nlx.exe"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
   publish:
     name: Publish
@@ -481,7 +459,7 @@ jobs:
         with:
           subject-path: |
             dist/nelix-*
-            dist/install.sh
+            dist/install.*
             dist/SHA256SUMS
 
       - name: Publish on GitHub

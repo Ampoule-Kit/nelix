@@ -93,9 +93,12 @@ main() {
         fail "it does not run on this system. On Linux it needs glibc 2.35 or newer"
 
     if [ -e "$app" ]; then
-        mv "$app" "$work/old"
+        mv "$app" "$work/old" || fail "could not replace $app"
     fi
-    mv "$work/$name" "$app"
+    if ! mv "$work/$name" "$app"; then
+        [ ! -e "$work/old" ] || mv "$work/old" "$app"
+        fail "could not write to $app"
+    fi
     ln -sf "$app/nlx" "$link"
 
     echo "Installed Nelix $version. Start it with: nlx"
@@ -103,6 +106,10 @@ main() {
         *":$HOME/.local/bin:"*) ;;
         *) echo "First add ~/.local/bin to your PATH, or start it with: $link" ;;
     esac
+    other=$(command -v nlx || true)
+    if [ -n "$other" ] && [ "$other" != "$link" ]; then
+        echo "Another Nelix at $other starts instead of this one. Remove it to use this one"
+    fi
 }
 
 main

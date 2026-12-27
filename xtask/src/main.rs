@@ -680,8 +680,8 @@ Usage: Run with `cargo xtask <task>`, eg. `cargo xtask docgen`.
         release-check [tag]        Check that Cargo.toml, the changelog and the AppStream file agree
                                    on the version, and print it. With a tag, also check that the
                                    release is ready to publish.
-        release-files <dir>        Add the install script, checksums, release notes and package
-                                   manager files to a directory with all packages.
+        release-files <dir>        Add the install scripts, checksums and release notes to a
+                                   directory with all packages.
         bench <nlx> [<baseline>]   Measure startup, latency and memory of an nlx binary. With a
                                    baseline binary, fail if the first is much slower (Linux only).
 "

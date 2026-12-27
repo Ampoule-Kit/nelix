@@ -1,36 +1,57 @@
 # Install Nelix
 
-> [!IMPORTANT]
-> Nelix is in beta. Expect some rough edges, and keep files you care about in version
-> control. Please [report](https://github.com/MorneVenter/nelix/issues) what goes wrong.
-
 | System | Use |
 | --- | --- |
 | macOS | The [install script](#install-script) |
-| Windows | The [archive](#archives) |
-| Debian, Ubuntu, Mint | The [Debian package](#debian-package) or the [install script](#install-script) |
+| Windows | The [install script](#install-script) |
+| Debian, Ubuntu, Mint | The [install script](#install-script) or the [Debian package](#debian-package) |
 | Other Linux systems | The [install script](#install-script) or the [AppImage](#appimage) |
-| NixOS | The [flake](#nix) |
 
-These all come from the Nelix project. Packages anywhere else are made by
-volunteers.
+The install script and all packages come from the
+[releases page](https://github.com/MorneVenter/nelix/releases) on GitHub. That is the
+only place where the Nelix project publishes them.
 
 When it is installed, [check that it works](#check-that-it-works).
 
 ## Install script
 
-This installs the latest release on Linux or macOS, only for you. Run it again to
-update.
+This installs the latest release, only for you. Run it again to [update](#update).
+
+On Linux and macOS:
 
 ```sh
 curl -fsSL https://github.com/MorneVenter/nelix/releases/latest/download/install.sh | sh
 ```
 
 It puts Nelix in `~/.local/lib/nelix` and the command in `~/.local/bin/nlx`. To
-uninstall Nelix, delete both.
+uninstall Nelix, delete both. On Linux it needs glibc 2.35 or newer, which Ubuntu
+22.04, Debian 12 and Fedora 36 have.
 
-On Linux it needs glibc 2.35 or newer, which Ubuntu 22.04, Debian 12 and Fedora 36
+On Windows, in PowerShell:
+
+```powershell
+irm https://github.com/MorneVenter/nelix/releases/latest/download/install.ps1 | iex
+```
+
+It puts Nelix in `%LocalAppData%\Programs\nelix` and adds that folder to your `PATH`.
+To uninstall Nelix, delete the folder and remove it from your `PATH`.
+
+## Update
+
+Nelix doesn't update itself. Update it the way you installed it:
+
+- **Install script:** run the same command again. It replaces Nelix with the latest
+  release. On Windows, close Nelix first.
+- **Debian package, AppImage or archive:** download the new one from the
+  [releases page](https://github.com/MorneVenter/nelix/releases), and install it in the
+  same way. Delete the folder of an old archive before you unpack the new one there.
+
+Your settings stay as they are, because they are in
+[another folder](./configuration.md#config-files). `nlx --version` shows which version you
 have.
+
+To change from a package or an archive to the install script, remove the old one first.
+Otherwise it may start instead of the new one.
 
 ## Debian package
 
@@ -56,14 +77,6 @@ mkdir -p ~/.local/bin
 mv nelix-*.AppImage ~/.local/bin/nlx
 ```
 
-## Nix
-
-Nelix has a [flake](https://wiki.nixos.org/wiki/Flakes). This builds and starts it:
-
-```sh
-nix run github:MorneVenter/nelix
-```
-
 ## Archives
 
 The [releases page](https://github.com/MorneVenter/nelix/releases) has an archive
@@ -79,8 +92,7 @@ says what to do.
 ## If macOS or Windows warns you
 
 Nelix isn't signed with a paid Apple or Microsoft certificate, so both systems warn
-about files that a browser downloaded. The install script
-avoids this. Otherwise, first [check the download](#check-a-download), then allow it.
+about files that a browser downloaded. The install script avoids this. Otherwise, first [check the download](#check-a-download), then allow it.
 
 **On macOS**, the message says that `nlx` can't be opened or that Apple couldn't
 check it. Remove the mark that the browser put on the folder:
