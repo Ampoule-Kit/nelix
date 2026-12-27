@@ -275,6 +275,11 @@ the overlays, and draws virtual text through `Decoration`s. Text left and right
 of the window is skipped, which is what keeps very long lines
 fast.
 
+The message below the status line is kept in `nelix-view/src/editor/messages.rs`.
+`Editor::set_status` and `set_error` show the result of a command at once.
+`Editor::notify` is for what happens by itself, such as in a language server. It
+waits until the user had time to read the message before it.
+
 [performance.md](performance.md) has the speed targets and how to measure them.
 
 ## Event

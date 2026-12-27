@@ -638,6 +638,24 @@ async fn a_completion_replaces_the_prefix_that_it_repeats() -> anyhow::Result<()
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_message_from_a_server_waits_until_the_one_before_it_is_read() -> anyhow::Result<()> {
+    let mut server = SlowServer::start("\n", "messages").await?;
+    let shows = |app: &Application, text: &str| {
+        let status = app.editor.get_status();
+        status.is_some_and(|(message, _)| message.contains(text))
+    };
+    server.press(":w<ret>").await?;
+    assert!(shows(&server.app, "written"));
+
+    server.release()?;
+    server.run_for_a_while().await;
+    let status = server.app.editor.get_status();
+    assert!(shows(&server.app, "written"), "status: {status:?}");
+    server.wait_until(|app| shows(app, "from server")).await;
+    server.close().await
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn servers_are_told_what_other_programs_change() -> anyhow::Result<()> {
     let mut server = SlowServer::start("text\n", "watch").await?;
     let folder = server.path.with_file_name("folder");
