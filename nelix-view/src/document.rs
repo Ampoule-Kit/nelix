@@ -768,7 +768,7 @@ impl Document {
 
     pub fn snippet_ctx(&self) -> SnippetRenderCtx {
         SnippetRenderCtx {
-            resolve_var: Box::new(|_| None),
+            path: self.path.clone(),
             tab_width: self.tab_width(),
             indent_style: self.indent_style,
             line_ending: self.line_ending.as_str(),

@@ -15,12 +15,18 @@ use crate::case_conversion::to_lower_case_with;
 use crate::case_conversion::to_upper_case_with;
 use crate::case_conversion::{to_camel_case_with, to_pascal_case_with};
 use crate::snippets::parser::{self, CaseChange, FormatItem};
-use crate::snippets::{LAST_TABSTOP_IDX, TabstopIdx};
+use crate::snippets::{LAST_TABSTOP_IDX, TabstopIdx, Variable};
+
+/// Unknown variables become tabstops with numbers from here on, which come after those that the
+/// snippet numbers itself.
+const FIRST_UNKNOWN_VARIABLE: usize = usize::MAX / 2;
 
 #[derive(Debug)]
 pub struct Snippet {
     elements: Vec<SnippetElement>,
     tabstops: Vec<Tabstop>,
+    unknown_variables: Vec<Tendril>,
+    invalid_transform: Option<Tendril>,
 }
 
 impl Snippet {
@@ -34,6 +40,8 @@ impl Snippet {
         let mut res = Snippet {
             elements: Vec::new(),
             tabstops: Vec::new(),
+            unknown_variables: Vec::new(),
+            invalid_transform: None,
         };
         res.elements = res.elaborate(elements, &[]).into();
         res.fixup_tabstops();
@@ -48,6 +56,11 @@ impl Snippet {
 
     pub fn tabstops(&self) -> impl Iterator<Item = &Tabstop> {
         self.tabstops.iter()
+    }
+
+    /// The pattern of the first transform that was left out because it can't be used.
+    pub fn invalid_transform(&self) -> Option<&Tendril> {
+        self.invalid_transform.as_ref()
     }
 
     fn renumber_tabstops(&mut self) {
@@ -158,11 +171,21 @@ impl Snippet {
                     name,
                     default,
                     transform,
-                } => SnippetElement::Variable {
-                    name,
-                    default: default.map(|default| self.elaborate(default, ancestors)),
-                    transform: transform.and_then(Transform::new).map(Box::new),
-                },
+                } => {
+                    let variable = Variable::from_name(&name);
+                    if variable.is_none() && default.is_none() {
+                        return SnippetElement::Tabstop {
+                            idx: self.elaborate_unknown_variable(name, ancestors),
+                        };
+                    }
+                    SnippetElement::Variable {
+                        variable,
+                        default: default.map(|default| self.elaborate(default, ancestors)),
+                        transform: transform
+                            .and_then(|transform| self.new_transform(transform))
+                            .map(Box::new),
+                    }
+                }
                 parser::SnippetElement::Text(text) => SnippetElement::Text(text),
             })
             .collect()
@@ -221,6 +244,34 @@ impl Snippet {
         idx
     }
 
+    /// The specification asks for the name of an unknown variable as a placeholder.
+    fn elaborate_unknown_variable(
+        &mut self,
+        name: Tendril,
+        ancestors: &[TabstopIdx],
+    ) -> TabstopIdx {
+        let names = &mut self.unknown_variables;
+        let position = names.iter().position(|known| *known == name);
+        let position = position.unwrap_or_else(|| {
+            names.push(name.clone());
+            names.len() - 1
+        });
+        self.elaborate_placeholder(
+            FIRST_UNKNOWN_VARIABLE + position,
+            ancestors,
+            vec![parser::SnippetElement::Text(name)],
+        )
+    }
+
+    fn new_transform(&mut self, transform: parser::Transform) -> Option<Transform> {
+        let pattern = transform.regex.clone();
+        let transform = Transform::new(transform);
+        if transform.is_none() {
+            self.invalid_transform.get_or_insert(pattern);
+        }
+        transform
+    }
+
     fn elaborate_transform(
         &mut self,
         idx: usize,
@@ -228,7 +279,7 @@ impl Snippet {
         transform: parser::Transform,
     ) -> TabstopIdx {
         let idx = TabstopIdx::elaborate(idx);
-        if let Some(transform) = Transform::new(transform) {
+        if let Some(transform) = self.new_transform(transform) {
             self.tabstops.push(Tabstop {
                 idx,
                 parent,
@@ -258,7 +309,8 @@ pub enum SnippetElement {
         idx: TabstopIdx,
     },
     Variable {
-        name: Tendril,
+        /// `None` if the variable is unknown, which leaves its default.
+        variable: Option<Variable>,
         default: Option<Box<[SnippetElement]>>,
         transform: Option<Box<Transform>>,
     },

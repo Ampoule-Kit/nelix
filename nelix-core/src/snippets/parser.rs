@@ -345,7 +345,7 @@ fn snippet<'a>() -> impl Parser<'a, Output = Vec<SnippetElement>> {
 
 #[cfg(test)]
 mod test {
-    use crate::snippets::{Snippet, SnippetRenderCtx};
+    use crate::snippets::{Snippet, SnippetRenderCtx, Surroundings};
 
     use super::SnippetElement::*;
     use super::*;
@@ -566,7 +566,8 @@ mod test {
                 &mut rendered_snippet,
                 "".into(),
                 false,
-                &mut SnippetRenderCtx::test_ctx(),
+                Surroundings::test(),
+                &SnippetRenderCtx::test_ctx(),
                 0,
             )
             .0;

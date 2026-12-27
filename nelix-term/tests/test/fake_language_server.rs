@@ -10,6 +10,7 @@
 //! - `exit`: not at all, because the server exits
 //! - `diagnostics`: with an edit, and each opened file gets a diagnostic
 //! - `prefixed`: with an edit, and the completion is `$some-name`
+//! - `snippet:<text>`: with an edit, and the completion inserts `<text>` as a snippet
 //! - `slow-start`: with an edit, and the server isn't initialized before the release file exists
 //! - `watch`: with an edit, and the server asks for changes to `*.watched` files around the first
 //!   opened file. It adds a line to `<release file>.changed` for each: the kind of change and URI
@@ -96,6 +97,15 @@ fn main() -> io::Result<()> {
             completions += 1;
             if reply == "prefixed" {
                 send(json!({ "id": id, "result": [{ "label": "$some-name" }] }))?;
+                continue;
+            }
+            if let Some(snippet) = reply.strip_prefix("snippet:") {
+                let item = json!({
+                    "label": "snippet",
+                    "insertText": snippet,
+                    "insertTextFormat": 2,
+                });
+                send(json!({ "id": id, "result": [item] }))?;
                 continue;
             }
             if completions > 1 && reply == "then-completions" {
