@@ -49,8 +49,8 @@ A dry run can't try the signing, the approval and the upload.
 
 Versions are the year and month that a release is for, such as `27.05` for May 2027. It
 can come out a little earlier: `27.01` came out in December 2026. Dates are always the real
-day of the release. A later fix for that version is `27.05.1`. Tags have exactly this form. `Cargo.toml` needs three numbers
-without leading zeros: `27.5.0` and `27.5.1`.
+day of the release. A later fix for that version is `27.05.1`. Tags have exactly this
+form. `Cargo.toml` needs three numbers without leading zeros: `27.5.0` and `27.5.1`.
 
 1. On a branch:
    - Set `version` under `[workspace.package]` in `Cargo.toml`, and run `cargo check`

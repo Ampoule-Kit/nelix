@@ -92,7 +92,8 @@ says what to do.
 ## If macOS or Windows warns you
 
 Nelix isn't signed with a paid Apple or Microsoft certificate, so both systems warn
-about files that a browser downloaded. The install script avoids this. Otherwise, first [check the download](#check-a-download), then allow it.
+about files that a browser downloaded. The install script avoids this. Otherwise, first
+[check the download](#check-a-download), then allow it.
 
 **On macOS**, the message says that `nlx` can't be opened or that Apple couldn't
 check it. Remove the mark that the browser put on the folder:
