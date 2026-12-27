@@ -7,7 +7,7 @@ description: Design and build a Nelix feature that spans several modules or reac
 
 ## 1. Plan the modules
 
-Read the matching roadmap milestone and its decisions, then write down before coding:
+Look for the feature in `ROADMAP.md`, then write down before coding:
 
 - **Logic**: what can be a pure function in `nelix-core`?
 - **State**: does it belong to the editor, a document, or a document in one view? Who clears it when the text, view, server or config changes?

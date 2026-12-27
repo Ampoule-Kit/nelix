@@ -1,8 +1,8 @@
 # What we aim for
 
 Nelix is a text editor for the terminal that works well straight after install. This
-page helps to decide what belongs in it. The [roadmap](../ROADMAP.md) says what comes
-next.
+page helps to decide what belongs in it. The [roadmap](../ROADMAP.md) lists what
+has been built, and what is planned.
 
 ## What Nelix is
 
@@ -33,3 +33,10 @@ next.
 Nelix doesn't try to suit everyone. There are many good editors, and it is fine if
 another one fits better. Turning down a feature is a normal outcome, and says nothing
 about how good the idea is.
+
+These aren't planned:
+
+- A plugin system or scripting language
+- A graphical version outside the terminal
+- Installing language toolchains such as Rust, Go or Java
+- Publishing to package managers such as Homebrew or winget

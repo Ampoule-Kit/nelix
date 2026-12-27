@@ -54,7 +54,7 @@ To help with Nelix, read [CONTRIBUTING.md](./docs/CONTRIBUTING.md).
 
 # Roadmap
 
-See the [roadmap](./ROADMAP.md) for planned features and their progress.
+See the [roadmap](./ROADMAP.md) for what has been built, and what is planned.
 
 # License
 

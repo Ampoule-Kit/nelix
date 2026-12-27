@@ -57,7 +57,7 @@ Special cases:
 
 - **node:** stay on a long-term release line. Every npm tool runs on it.
 - **python:** move to a new minor version, such as 3.14 to 3.15, only after it has had a few patch releases. jdtls runs on it.
-- **jdtls and csharp-ls** are held for Java and .NET, as roadmap step 5.5.5 notes. Check whether that still applies: the readme of jdtls at the new tag names the Java version, and the folder `tools/net<version>` in the csharp-ls package names the .NET version.
+- **jdtls and csharp-ls** are held at 1.61 and 0.28, because newer versions need Java 25 and .NET 11, which few people have yet. Check whether that still applies: the readme of jdtls at the new tag names the Java version, and the folder `tools/net<version>` in the csharp-ls package names the .NET version.
 - **typescript-language-server** has a second pin, `typescript`, in its `package.json` in `locks`. `tools-update` doesn't change that one. Update it by hand, and only to a version that the server supports. A new major version of TypeScript can lack the `tsserver` that the server starts.
 - **golangci-lint and golangci-lint-langserver** have to work together. So do bash-language-server, shellcheck and shfmt.
 

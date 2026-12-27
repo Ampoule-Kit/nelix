@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for helping with Nelix. The [roadmap](../ROADMAP.md) lists what is planned and
-what is out of scope. For anything that isn't on it, open an issue before you start, so
+Thanks for helping with Nelix. The [roadmap](../ROADMAP.md) lists what has been
+built, and what is planned. For anything that isn't on it, open an issue before you start, so
 that we can agree on the approach. [What we aim for](vision.md) explains how we decide.
 
 ## Get started
@@ -47,8 +47,8 @@ If you changed one of these, run its check too:
 | Highlight queries | `cargo xtask highlight-check` |
 | Themes | `cargo xtask theme-check` |
 
-If people will notice the change, add a line to `CHANGELOG.md`. If it completes a step
-of the roadmap, tick it there.
+If people will notice the change, add a line to `CHANGELOG.md`. If it completes a
+feature in the roadmap, tick it there.
 
 ## Tests
 

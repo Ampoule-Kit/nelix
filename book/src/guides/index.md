@@ -15,7 +15,8 @@ it.
   short.
 - **Say what is missing.** The
   [roadmap](https://github.com/MorneVenter/nelix/blob/master/ROADMAP.md) has what is
-  planned, and what isn't going to happen.
+  planned, and [what we aim
+  for](https://github.com/MorneVenter/nelix/blob/master/docs/vision.md) what isn't.
 
 ## Without knowing Rust
 
