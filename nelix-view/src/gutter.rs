@@ -276,7 +276,7 @@ pub fn padding<'doc>(
 }
 
 pub fn breakpoints<'doc>(
-    editor: &'doc Editor,
+    _editor: &'doc Editor,
     doc: &'doc Document,
     _view: &View,
     theme: &Theme,
@@ -286,12 +286,7 @@ pub fn breakpoints<'doc>(
     let info = theme.get("info");
     let breakpoint_style = theme.get("ui.debug.breakpoint");
 
-    let breakpoints = doc.path().and_then(|path| editor.breakpoints.get(path));
-
-    let breakpoints = match breakpoints {
-        Some(breakpoints) => breakpoints,
-        None => return Box::new(move |_, _, _, _| None),
-    };
+    let breakpoints = doc.breakpoints();
 
     Box::new(
         move |line: usize, _selected: bool, first_visual_line: bool, out: &mut String| {

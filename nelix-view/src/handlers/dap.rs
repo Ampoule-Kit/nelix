@@ -1,4 +1,5 @@
-use crate::editor::{Action, Breakpoint};
+use crate::breakpoints::{Breakpoint, BreakpointKey};
+use crate::editor::Action;
 use crate::{Align, Editor, align_view};
 use anyhow::bail;
 use dap::requests::DisconnectArguments;
@@ -211,9 +212,10 @@ pub fn breakpoints_changed(
     let Some(debugger) = editor.debug_adapters.get_client(client) else {
         return Ok(());
     };
-    let breakpoints = editor.breakpoints.get(&path).map_or(&[][..], Vec::as_slice);
-    let (sent, reply) = send_breakpoints(debugger, path.clone(), breakpoints)?;
-    editor.on_debugger_reply(debugger.epoch(), reply, move |editor, reply| match reply {
+    let (sent, reply) = send_breakpoints(debugger, path.clone(), editor.breakpoints(&path))?;
+    let epoch = debugger.epoch();
+    breakpoints_were_sent(editor.breakpoints_mut(&path));
+    editor.on_debugger_reply(epoch, reply, move |editor, reply| match reply {
         Ok(reply) => update_breakpoints(editor, &path, &sent, reply),
         Err(err) => editor.set_error(format!("Failed to set breakpoints: {err}")),
     });
@@ -228,7 +230,7 @@ fn send_breakpoints(
     breakpoints: &[Breakpoint],
 ) -> Result<
     (
-        Vec<SourceBreakpoint>,
+        Vec<(BreakpointKey, SourceBreakpoint)>,
         impl Future<Output = BreakpointsReply> + use<>,
     ),
     anyhow::Error,
@@ -252,44 +254,64 @@ fn send_breakpoints(
             bail!("Can't edit breakpoint: debugger does not support logpoints")
         }
     }
-    let sent = source_breakpoints(breakpoints);
-    let reply = debugger.set_breakpoints(path, sent.clone());
+    let sources: Vec<_> = breakpoints.iter().map(source_breakpoint).collect();
+    let reply = debugger.set_breakpoints(path, sources.clone());
+    let keys = breakpoints.iter().map(Breakpoint::key);
+    let sent = keys.zip(sources).collect();
     Ok((sent, reply))
 }
 
-fn source_breakpoints(breakpoints: &[Breakpoint]) -> Vec<SourceBreakpoint> {
-    breakpoints
-        .iter()
-        .map(|breakpoint| SourceBreakpoint {
-            line: breakpoint.line + 1, // convert from 0-indexing to 1-indexing
-            column: breakpoint.column,
-            condition: breakpoint.condition.clone(),
-            hit_condition: breakpoint.hit_condition.clone(),
-            log_message: breakpoint.log_message.clone(),
-        })
-        .collect()
+fn source_breakpoint(breakpoint: &Breakpoint) -> SourceBreakpoint {
+    SourceBreakpoint {
+        line: breakpoint.line + 1, // convert from 0-indexing to 1-indexing
+        column: breakpoint.column,
+        condition: breakpoint.condition.clone(),
+        hit_condition: breakpoint.hit_condition.clone(),
+        log_message: breakpoint.log_message.clone(),
+    }
+}
+
+/// Remembers which lines the debugger was told, because edits may move the breakpoints before it
+/// says something about them.
+fn breakpoints_were_sent(breakpoints: &mut [Breakpoint]) {
+    for breakpoint in breakpoints {
+        breakpoint.debugger_line = Some(breakpoint.line);
+    }
 }
 
 /// Applies the reply to `sent`, the breakpoints in the file at `path` when the request was made.
-/// If they have changed since, the reply to the request for that change follows.
+/// If the user has added or changed one since, the reply to the request for that follows. Edits to
+/// the text can move and remove breakpoints without another request.
 fn update_breakpoints(
     editor: &mut Editor,
     path: &Path,
-    sent: &[SourceBreakpoint],
+    sent: &[(BreakpointKey, SourceBreakpoint)],
     reply: Option<Vec<dap::Breakpoint>>,
 ) {
-    let (Some(breakpoints), Some(reply)) = (editor.breakpoints.get_mut(path), reply) else {
+    let Some(reply) = reply else {
         return;
     };
-    if source_breakpoints(breakpoints) != sent {
+    let breakpoints = editor.breakpoints_mut(path);
+    let was_sent = |breakpoint: &Breakpoint| {
+        sent.iter().any(|(key, source)| {
+            *key == breakpoint.key()
+                && source.condition == breakpoint.condition
+                && source.hit_condition == breakpoint.hit_condition
+                && source.log_message == breakpoint.log_message
+        })
+    };
+    if !breakpoints.iter().all(was_sent) {
         return;
     }
-    for (breakpoint, dap_breakpoint) in breakpoints.iter_mut().zip(reply) {
+    for ((key, _), dap_breakpoint) in sent.iter().zip(reply) {
+        let Some(breakpoint) = breakpoints.iter_mut().find(|it| it.key() == *key) else {
+            continue;
+        };
         breakpoint.id = dap_breakpoint.id;
         breakpoint.verified = dap_breakpoint.verified;
         breakpoint.message = dap_breakpoint.message;
         if let Some(line) = dap_breakpoint.line {
-            breakpoint.line = line.saturating_sub(1); // convert to 0-indexing
+            breakpoint.set_debugger_line(line.saturating_sub(1)); // convert to 0-indexing
         }
         breakpoint.column = dap_breakpoint.column;
     }
@@ -419,14 +441,13 @@ impl Editor {
                                         warn!("DAP breakpoint event missing line");
                                         return false;
                                     };
-                                    self.breakpoints.entry(path).or_default().push(Breakpoint {
-                                        id: breakpoint.id,
-                                        verified: breakpoint.verified,
-                                        message: breakpoint.message.clone(),
-                                        line: line.saturating_sub(1),
-                                        column: breakpoint.column,
-                                        ..Default::default()
-                                    });
+                                    let mut new = Breakpoint::new(line.saturating_sub(1));
+                                    new.debugger_line = Some(new.line);
+                                    new.id = breakpoint.id;
+                                    new.verified = breakpoint.verified;
+                                    new.message = breakpoint.message.clone();
+                                    new.column = breakpoint.column;
+                                    self.breakpoints_mut(&path).push(new);
                                     if let Some(message) = &breakpoint.message {
                                         self.set_status(format!("Breakpoint: {}", message));
                                     }
@@ -445,7 +466,7 @@ impl Editor {
                                 if breakpoint.line.is_none() {
                                     warn!("DAP breakpoint event missing line");
                                 }
-                                for breakpoints in self.breakpoints.values_mut() {
+                                for breakpoints in self.all_breakpoints_mut() {
                                     if let Some(i) =
                                         breakpoints.iter().position(|b| b.id == Some(id))
                                     {
@@ -454,10 +475,10 @@ impl Editor {
                                             .message
                                             .clone()
                                             .or_else(|| breakpoints[i].message.take());
-                                        breakpoints[i].line =
-                                            breakpoint.line.map_or(breakpoints[i].line, |line| {
-                                                line.saturating_sub(1)
-                                            });
+                                        if let Some(line) = breakpoint.line {
+                                            breakpoints[i]
+                                                .set_debugger_line(line.saturating_sub(1));
+                                        }
                                         breakpoints[i].column =
                                             breakpoint.column.or(breakpoints[i].column);
                                     }
@@ -471,7 +492,7 @@ impl Editor {
                                     warn!("DAP breakpoint event missing id");
                                     return false;
                                 };
-                                for breakpoints in self.breakpoints.values_mut() {
+                                for breakpoints in self.all_breakpoints_mut() {
                                     if let Some(i) =
                                         breakpoints.iter().position(|b| b.id == Some(id))
                                     {
@@ -542,17 +563,17 @@ impl Editor {
                     }
                     Event::Initialized(_) => {
                         self.set_status("Debugger initialized...");
-                        let debugger = match self.debug_adapters.get_client_mut(id) {
+                        let debugger = match self.debug_adapters.get_client(id) {
                             Some(debugger) => debugger,
                             None => return false,
                         };
 
                         // send existing breakpoints
                         let mut requests = Vec::new();
-                        for (path, breakpoints) in &self.breakpoints {
-                            match send_breakpoints(debugger, path.clone(), breakpoints) {
+                        for (path, breakpoints) in self.all_breakpoints() {
+                            match send_breakpoints(debugger, path.to_owned(), breakpoints) {
                                 Ok((sent, reply)) => {
-                                    let path = path.clone();
+                                    let path = path.to_owned();
                                     requests.push(async move { (path, sent, reply.await) });
                                 }
                                 Err(err) => warn!("{err}"),
@@ -562,6 +583,9 @@ impl Editor {
                         // Events that arrive before the configuration is done need this too.
                         let epoch = debugger.epoch();
                         self.debug_adapters.set_active_client(id);
+                        for breakpoints in self.all_breakpoints_mut() {
+                            breakpoints_were_sent(breakpoints);
+                        }
                         self.on_debugger_reply(
                             epoch,
                             join_all(requests),
@@ -770,7 +794,7 @@ impl Editor {
 
         // Go through all breakpoints and set verfified to false
         // this should update the UI to show the breakpoints are no longer connected
-        for breakpoints in self.breakpoints.values_mut() {
+        for breakpoints in self.all_breakpoints_mut() {
             for breakpoint in breakpoints.iter_mut() {
                 breakpoint.verified = false;
             }

@@ -3,6 +3,7 @@ pub mod macros;
 
 pub mod action;
 pub mod annotations;
+pub mod breakpoints;
 pub mod clipboard;
 pub mod comparison;
 pub mod document;

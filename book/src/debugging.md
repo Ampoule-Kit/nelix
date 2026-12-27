@@ -22,7 +22,7 @@ For another language, add a [`debugger`](./languages.md#debuggers) to `languages
 
 1. Build your program with debug information.
 2. Press `Space G b` on a line where the program should stop, or click beside the
-   line number.
+   line number. The breakpoint stays with its line when you edit the file.
 3. Press `Space G l` and choose how to start. Nelix asks for the path of the program.
 4. When it stops, the line is marked. Go on from there:
 

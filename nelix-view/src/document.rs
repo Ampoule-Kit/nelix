@@ -31,6 +31,7 @@ use nelix_core::{
     syntax::{self, config::LanguageConfiguration},
 };
 
+use crate::breakpoints::Breakpoint;
 use crate::{
     DocumentId, Editor, Theme, View, ViewId, editor::Config, events::SelectionDidChange,
     view::ViewPosition,
@@ -153,6 +154,7 @@ pub struct Document {
     pub(crate) modified_since_accessed: bool,
 
     pub(crate) diagnostics: Vec<Diagnostic>,
+    pub(crate) breakpoints: Vec<Breakpoint>,
     pub(crate) language_servers: HashMap<LanguageServerName, Arc<Client>>,
 
     diff_handle: Option<DiffHandle>,
@@ -269,6 +271,7 @@ impl Document {
             changes,
             old_state,
             diagnostics: Vec::new(),
+            breakpoints: Vec::new(),
             version: 0,
             history: Cell::new(History::default()),
             savepoints: Vec::new(),
