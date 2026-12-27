@@ -79,6 +79,9 @@ pub trait Component: Any + AnyComponent {
     fn id(&self) -> Option<&'static str> {
         None
     }
+
+    /// Called before a component that was closed is shown again, to replace what is out of date.
+    fn reopen(&mut self, _editor: &Editor) {}
 }
 
 pub struct Compositor {

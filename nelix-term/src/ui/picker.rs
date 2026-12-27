@@ -300,6 +300,8 @@ pub struct Picker<T: 'static + Send + Sync, D: 'static> {
     read_buffer: Vec<u8>,
     /// Given an item in the picker, return the file path and line number to display.
     file_fn: Option<FileCallback<T>>,
+    /// Lists the items again when the picker is reopened.
+    refresh_fn: Option<RefreshCallback<T>>,
     /// An event handler for syntax highlighting the currently previewed file.
     preview_highlight_handler: Sender<Arc<Path>>,
     dynamic_query_handler: Option<Sender<DynamicQueryChange>>,
@@ -426,6 +428,7 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
             preview_cache: HashMap::new(),
             read_buffer: Vec::with_capacity(1024),
             file_fn: None,
+            refresh_fn: None,
             preview_highlight_handler: PreviewHighlightHandler::<T, D>::default().spawn(),
             dynamic_query_handler: None,
         }
@@ -455,6 +458,24 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
         // assumption: if we have a preview we are matching paths... If this is ever
         // not true this could be a separate builder function
         self.matcher.update_config(Config::DEFAULT.match_paths());
+        self
+    }
+
+    /// Lists the items again with `items` each time the picker is reopened. The selection stays
+    /// on the item that is the `same`.
+    ///
+    /// Items that refer to open documents need this, as these can change or close meanwhile.
+    pub fn with_refresh(
+        mut self,
+        items: impl Fn(&Editor) -> Vec<T> + 'static,
+        same: fn(&T, &T) -> bool,
+    ) -> Self {
+        self.refresh_fn = Some(Box::new(move |editor, selected| {
+            let items = items(editor);
+            let selected =
+                selected.and_then(|selected| items.iter().position(|item| same(item, selected)));
+            (items, selected)
+        }));
         self
     }
 
@@ -703,7 +724,7 @@ impl<T: 'static + Send + Sync, D: 'static + Send + Sync> Picker<T, D> {
                 Some((Preview::Cached(&self.preview_cache[&path]), range))
             }
             PathOrId::Id(id) => {
-                let doc = editor.documents.get(&id).unwrap();
+                let doc = editor.document(id)?;
                 Some((Preview::EditorDocument(doc), range))
             }
         }
@@ -1220,6 +1241,38 @@ impl<I: 'static + Send + Sync, D: 'static + Send + Sync> Component for Picker<I,
     fn id(&self) -> Option<&'static str> {
         Some(ID)
     }
+
+    fn reopen(&mut self, editor: &Editor) {
+        let Some(refresh) = &self.refresh_fn else {
+            return;
+        };
+        let (items, selected) = refresh(editor, self.selection());
+
+        self.matcher.restart(true);
+        let injector = self.matcher.injector();
+        for item in items {
+            inject_nucleo_item(&injector, &self.columns, item, &self.editor_data);
+        }
+        // Matching a list this short is instant, but don't wait forever for a busy computer.
+        for _ in 0..10 {
+            if !self.matcher.tick(10).running {
+                break;
+            }
+        }
+
+        let snapshot = self.matcher.snapshot();
+        let selected = selected.and_then(|index| snapshot.get_item(index as u32));
+        let position = selected.and_then(|selected| {
+            let mut matches = snapshot.matched_items(..);
+            matches.position(|item| std::ptr::eq(item.data, selected.data))
+        });
+        if let Some(position) = position {
+            self.cursor = position as u32;
+        }
+        self.cursor = self
+            .cursor
+            .min(snapshot.matched_item_count().saturating_sub(1));
+    }
 }
 impl<T: 'static + Send + Sync, D> Drop for Picker<T, D> {
     fn drop(&mut self) {
@@ -1229,6 +1282,9 @@ impl<T: 'static + Send + Sync, D> Drop for Picker<T, D> {
 }
 
 type PickerCallback<T> = Box<dyn Fn(&mut Context, &T, Action)>;
+
+/// Returns the current items, and the index of the given one if it is still among them.
+type RefreshCallback<T> = Box<dyn Fn(&Editor, Option<&T>) -> (Vec<T>, Option<usize>)>;
 
 #[cfg(test)]
 mod tests {

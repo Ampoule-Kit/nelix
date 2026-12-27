@@ -33,6 +33,7 @@ mod test {
     mod folding;
     mod git;
     mod language_server;
+    mod last_picker;
     mod mappings;
     mod movement;
     mod moving_lines;
