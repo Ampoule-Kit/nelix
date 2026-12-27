@@ -201,6 +201,11 @@ pub fn syntax_symbol_picker(cx: &mut Context) {
         tags,
         (),
         move |cx, tag, action| {
+            // The picker can be reopened after the buffer was closed.
+            if cx.editor.document(doc_id).is_none() {
+                cx.editor.set_error("The buffer of this symbol is closed");
+                return;
+            }
             cx.editor.switch(doc_id, action);
             let view = view_mut!(cx.editor);
             let doc = doc_mut!(cx.editor, &doc_id);
@@ -442,7 +447,10 @@ pub fn syntax_workspace_symbol_picker(cx: &mut Context) {
                     }
                 }
             };
-            let doc = doc_mut!(cx.editor, &doc_id);
+            let Some(doc) = cx.editor.documents.get_mut(&doc_id) else {
+                cx.editor.set_error("The buffer of this symbol is closed");
+                return;
+            };
             let view = view_mut!(cx.editor);
             let len_chars = doc.text().len_chars();
             if tag.start >= len_chars || tag.end > len_chars {

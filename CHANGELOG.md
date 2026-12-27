@@ -52,6 +52,7 @@ Fixes:
 - A condition or log message goes to the breakpoint you chose, even if the debugger removes another one while you type it
 - Snippets from a language server fill in variables such as `$TM_FILENAME`. A name that isn't a variable is inserted as text to fill in, and a message says when part of a snippet can't be used. Both used to disappear
 - "Written" and other results of a command stay long enough to read when a language server sends a message or finishes something. The server's message comes after it, and an error stays until you press a key
+- Reopening the last picker with `Space '` lists the buffers and jumps that there are now, without the ones you closed. It could crash the editor for jumps and symbols
 - When `:write-all` can't save one of the files, the error is no longer replaced by "written" for the next one
 
 Updated languages and queries:

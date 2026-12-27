@@ -82,4 +82,8 @@ impl<T: Component + 'static> Component for Overlay<T> {
     fn id(&self) -> Option<&'static str> {
         self.content.id()
     }
+
+    fn reopen(&mut self, editor: &Editor) {
+        self.content.reopen(editor)
+    }
 }

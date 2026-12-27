@@ -152,8 +152,6 @@ impl PathStyleConfig {
 }
 
 pub(super) fn buffer_picker(cx: &mut Context) {
-    let current = view!(cx.editor).doc;
-
     struct BufferMeta<'a> {
         id: DocumentId,
         path: Option<Cow<'a, Path>>,
@@ -162,26 +160,26 @@ pub(super) fn buffer_picker(cx: &mut Context) {
         focused_at: std::time::Instant,
     }
 
-    let new_meta = |doc: &Document| BufferMeta {
-        id: doc.id(),
-        path: doc
-            .path()
-            .map(ToOwned::to_owned)
-            .map(nelix_stdx::path::get_relative_path),
-        is_modified: doc.is_modified(),
-        is_current: doc.id() == current,
-        focused_at: doc.focused_at,
-    };
+    fn list_buffers(editor: &Editor) -> Vec<BufferMeta<'static>> {
+        let current = view!(editor).doc;
+        let new_meta = |doc: &Document| BufferMeta {
+            id: doc.id(),
+            path: doc
+                .path()
+                .map(ToOwned::to_owned)
+                .map(nelix_stdx::path::get_relative_path),
+            is_modified: doc.is_modified(),
+            is_current: doc.id() == current,
+            focused_at: doc.focused_at,
+        };
+        let mut items: Vec<_> = editor.documents.values().map(new_meta).collect();
 
-    let mut items = cx
-        .editor
-        .documents
-        .values()
-        .map(new_meta)
-        .collect::<Vec<BufferMeta>>();
+        // mru
+        items.sort_unstable_by_key(|item| std::cmp::Reverse(item.focused_at));
+        items
+    }
 
-    // mru
-    items.sort_unstable_by_key(|item| std::cmp::Reverse(item.focused_at));
+    let items = list_buffers(cx.editor);
 
     let columns = [
         PickerColumn::new("id", |meta: &BufferMeta, _| meta.id.to_string().into()),
@@ -223,6 +221,7 @@ pub(super) fn buffer_picker(cx: &mut Context) {
         },
     )
     .with_initial_cursor(initial_cursor)
+    .with_refresh(list_buffers, |a, b| a.id == b.id)
     .with_preview(|editor, meta| {
         let doc = &editor.documents.get(&meta.id)?;
         let lines = doc.selections().values().next().map(|selection| {
@@ -244,9 +243,9 @@ pub(super) fn jumplist_picker(cx: &mut Context) {
         is_current: bool,
     }
 
-    let new_meta = |view: &View, jump: &Jump| {
+    fn new_meta(editor: &Editor, view: &View, jump: &Jump) -> JumpMeta<'static> {
         let doc_id = jump.doc_id;
-        let doc = doc!(cx.editor, &doc_id);
+        let doc = doc!(editor, &doc_id);
         let selection = jump.selection(doc);
         let text = doc.text().slice(..);
         let contents = selection
@@ -267,7 +266,17 @@ pub(super) fn jumplist_picker(cx: &mut Context) {
             text: contents,
             is_current: view.doc == doc_id,
         }
-    };
+    }
+
+    fn list_jumps(editor: &Editor) -> Vec<JumpMeta<'static>> {
+        let views = editor.tree.views();
+        views
+            .flat_map(|(view, _)| {
+                let jumps = view.jumps.iter().rev();
+                jumps.map(move |jump| new_meta(editor, view, jump))
+            })
+            .collect()
+    }
 
     let columns = [
         ui::PickerColumn::new("id", |item: &JumpMeta, _| item.id.to_string().into()),
@@ -292,10 +301,7 @@ pub(super) fn jumplist_picker(cx: &mut Context) {
     let picker = Picker::new(
         columns,
         1, // path
-        cx.editor
-            .tree
-            .views()
-            .flat_map(|(view, _)| view.jumps.iter().rev().map(|jump| new_meta(view, jump))),
+        list_jumps(cx.editor),
         PathStyleConfig::new(&cx.editor.theme),
         |cx, meta, action| {
             cx.editor.switch(meta.id, action);
@@ -311,6 +317,9 @@ pub(super) fn jumplist_picker(cx: &mut Context) {
         let doc = &editor.documents.get(&meta.id)?;
         let line = meta.selection.primary().cursor_line(doc.text().slice(..));
         Some((meta.id.into(), Some(ui::PreviewRange::Lines(line, line))))
+    })
+    .with_refresh(list_jumps, |a, b| {
+        a.id == b.id && a.selection == b.selection
     });
     cx.push_layer(Box::new(overlaid(picker)));
 }
@@ -625,7 +634,8 @@ pub fn command_palette(cx: &mut Context) {
 
 pub(super) fn last_picker(cx: &mut Context) {
     cx.callback.push(Box::new(|compositor, cx| {
-        if let Some(picker) = compositor.last_picker.take() {
+        if let Some(mut picker) = compositor.last_picker.take() {
+            picker.reopen(cx.editor);
             compositor.push(picker);
         } else {
             cx.editor.set_error("no last picker")
