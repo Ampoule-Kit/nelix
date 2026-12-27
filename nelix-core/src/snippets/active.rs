@@ -240,7 +240,7 @@ mod tests {
             &doc,
             &Selection::point(0),
             |_| (0, 0),
-            &mut SnippetRenderCtx::test_ctx(),
+            &SnippetRenderCtx::test_ctx(),
         );
         tx.apply(&mut doc);
         let mut active = ActiveSnippet::new(rendered).unwrap();
@@ -250,7 +250,7 @@ mod tests {
             &doc,
             &Selection::point(2),
             |_| (2, 2),
-            &mut SnippetRenderCtx::test_ctx(),
+            &SnippetRenderCtx::test_ctx(),
         );
         active.map(tx.changes());
         tx.apply(&mut doc);
@@ -267,7 +267,7 @@ mod tests {
             &doc,
             &Selection::point(4),
             |_| (4, 4),
-            &mut SnippetRenderCtx::test_ctx(),
+            &SnippetRenderCtx::test_ctx(),
         );
         assert!(transaction.apply(&mut doc));
         assert_eq!(doc, "bar.foo(bar)\n");
@@ -288,7 +288,7 @@ mod tests {
             &doc,
             &Selection::point(0),
             |_| (0, 0),
-            &mut SnippetRenderCtx::test_ctx(),
+            &SnippetRenderCtx::test_ctx(),
         );
         assert!(transaction.apply(&mut doc));
         assert_eq!(doc, "sizeof()\n");
@@ -304,7 +304,7 @@ mod tests {
             &doc,
             &Selection::point(4),
             |_| (0, 4),
-            &mut SnippetRenderCtx::test_ctx(),
+            &SnippetRenderCtx::test_ctx(),
         );
         assert!(transaction.apply(&mut doc));
         let mut snippet = ActiveSnippet::new(snippet).unwrap();
@@ -319,7 +319,7 @@ mod tests {
             &doc,
             &Selection::point(0),
             |_| (0, 0),
-            &mut SnippetRenderCtx::test_ctx(),
+            &SnippetRenderCtx::test_ctx(),
         );
         assert!(transaction.apply(&mut doc));
         let mut snippet = ActiveSnippet::new(snippet).unwrap();

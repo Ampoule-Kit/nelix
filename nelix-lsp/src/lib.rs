@@ -378,7 +378,7 @@ pub mod util {
         edit_offset: Option<(i128, i128)>,
         replace_mode: bool,
         snippet: Snippet,
-        cx: &mut SnippetRenderCtx,
+        cx: &SnippetRenderCtx,
     ) -> (Transaction, RenderedSnippet) {
         let text = doc.slice(..);
         // Only text that the snippet always starts with can be repeated.
@@ -1222,14 +1222,14 @@ mod tests {
             assert_eq!(text, after, "{new_text:?} after {before:?}");
 
             let snippet = Snippet::parse(&new_text.replace('$', "\\$")).unwrap();
-            let mut cx = SnippetRenderCtx {
-                resolve_var: Box::new(|_| None),
+            let cx = SnippetRenderCtx {
+                path: None,
                 tab_width: 4,
                 indent_style: IndentStyle::Tabs,
                 line_ending: "\n",
             };
             let (completion, _) =
-                generate_transaction_from_snippet(&doc, &selection, None, false, snippet, &mut cx);
+                generate_transaction_from_snippet(&doc, &selection, None, false, snippet, &cx);
             let mut text = doc.clone();
             assert!(completion.apply(&mut text));
             assert_eq!(text, after, "snippet {new_text:?} after {before:?}");

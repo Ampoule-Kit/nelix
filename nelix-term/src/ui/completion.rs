@@ -253,7 +253,9 @@ impl Completion {
                         unresolved.finish_later(doc, view, &transaction, trigger_offset);
                     }
                     let placeholder = snippet.is_some();
-                    if let Some(snippet) = snippet {
+                    let mut invalid_transform = None;
+                    if let Some(mut snippet) = snippet {
+                        invalid_transform = snippet.invalid_transform.take();
                         doc.active_snippet = match doc.active_snippet.take() {
                             Some(active) => active.insert_subsnippet(snippet),
                             None => ActiveSnippet::new(snippet),
@@ -278,6 +280,11 @@ impl Completion {
                         let changes = move_past_insertion(&edits, transaction.changes());
                         let transaction = Transaction::change(doc.text(), changes.into_iter());
                         doc.apply(&transaction, view.id);
+                    }
+                    if let Some(pattern) = invalid_transform {
+                        editor.set_error(format!(
+                            "The snippet is incomplete: Nelix can't use its pattern '{pattern}'"
+                        ));
                     }
                     if let Some((command, server_id)) = command {
                         editor.execute_lsp_command(command, server_id);
@@ -612,7 +619,7 @@ fn lsp_item_to_transaction(
             edit_offset,
             replace_mode,
             snippet,
-            &mut doc.snippet_ctx(),
+            &doc.snippet_ctx(),
         );
         (transaction, Some(snippet))
     } else {

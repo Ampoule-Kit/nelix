@@ -50,6 +50,7 @@ Fixes:
 - TSX files keep their colors while they have a syntax error. Some errors made the parser run until it gave up
 - Breakpoints stay on their line of code when you add or remove lines above them, undo, or reload the file. Deleting the line removes its breakpoint
 - A condition or log message goes to the breakpoint you chose, even if the debugger removes another one while you type it
+- Snippets from a language server fill in variables such as `$TM_FILENAME`. A name that isn't a variable is inserted as text to fill in, and a message says when part of a snippet can't be used. Both used to disappear
 
 Updated languages and queries:
 

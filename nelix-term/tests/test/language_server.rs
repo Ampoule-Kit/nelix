@@ -189,6 +189,27 @@ async fn keys_after_a_completion_do_not_wait_for_its_import() -> anyhow::Result<
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_snippet_fills_in_its_variables() -> anyhow::Result<()> {
+    let mut server = SlowServer::start("\n", "snippet:$TM_FILENAME:$TM_LINE_NUMBER $name").await?;
+    server.complete("sni").await?;
+    server.press("<tab><ret>").await?;
+    assert_eq!(server.text(), "file.fake:1 name\n");
+    server.close().await
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_snippet_with_an_unusable_pattern_shows_an_error() -> anyhow::Result<()> {
+    let mut server = SlowServer::start("\n", "snippet:${TM_FILENAME/(?=x)/y/}").await?;
+    server.complete("sni").await?;
+    server.press("<tab><ret>").await?;
+    assert_eq!(server.text(), "file.fake\n");
+    let (message, severity) = server.app.editor.get_status().expect("a message");
+    assert!(message.contains("(?=x)"), "{message}");
+    assert_eq!(*severity, nelix_view::editor::Severity::Error);
+    server.close().await
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_key_that_accepts_a_completion_is_typed_after_it() -> anyhow::Result<()> {
     let mut server = SlowServer::start("\n", "result").await?;
     server.complete("com").await?;

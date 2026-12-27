@@ -1,5 +1,5 @@
-use std::borrow::Cow;
 use std::ops::{Index, IndexMut};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use nelix_stdx::Range;
@@ -10,7 +10,7 @@ use crate::indent::{IndentStyle, normalize_indentation};
 use crate::movement::Direction;
 use crate::snippets::TabstopIdx;
 use crate::snippets::elaborate;
-use crate::snippets::{Snippet, SnippetElement, Transform};
+use crate::snippets::{Snippet, SnippetElement, Surroundings, Transform};
 use crate::{Selection, Tendril, Transaction, selection};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -62,6 +62,8 @@ impl Tabstop {
 pub struct RenderedSnippet {
     pub tabstops: Vec<Tabstop>,
     pub ranges: Vec<Range>,
+    /// See [`Snippet::invalid_transform`].
+    pub invalid_transform: Option<Tendril>,
 }
 
 impl RenderedSnippet {
@@ -107,6 +109,7 @@ impl Snippet {
         RenderedSnippet {
             tabstops,
             ranges: Vec::new(),
+            invalid_transform: self.invalid_transform().cloned(),
         }
     }
 
@@ -115,7 +118,8 @@ impl Snippet {
         snippet: &mut RenderedSnippet,
         indent: RopeSlice<'_>,
         at_newline: bool,
-        ctx: &mut SnippetRenderCtx,
+        surroundings: Surroundings<'_>,
+        ctx: &SnippetRenderCtx,
         pos: usize,
     ) -> (Tendril, usize) {
         let mut ctx = SnippetRender {
@@ -124,6 +128,7 @@ impl Snippet {
             indent,
             text: Tendril::new(),
             off: pos,
+            surroundings,
             ctx,
             at_newline,
         };
@@ -139,7 +144,7 @@ impl Snippet {
         doc: &Rope,
         selection: &Selection,
         change_range: impl FnMut(&selection::Range) -> (usize, usize),
-        ctx: &mut SnippetRenderCtx,
+        ctx: &SnippetRenderCtx,
     ) -> (Transaction, Selection, RenderedSnippet) {
         let mut snippet = self.prepare_render();
         let mut off = 0;
@@ -159,6 +164,12 @@ impl Snippet {
                     &mut snippet,
                     indent,
                     at_newline,
+                    Surroundings {
+                        text: doc.slice(..),
+                        // The replaced text ends at the cursor, or in the word at the cursor.
+                        cursor_char: replacement_end,
+                        path: ctx.path.as_deref(),
+                    },
                     ctx,
                     (replacement_start as i128 + off) as usize,
                 );
@@ -172,9 +183,9 @@ impl Snippet {
     }
 }
 
-pub type VariableResolver = dyn FnMut(&str) -> Option<Cow<str>>;
 pub struct SnippetRenderCtx {
-    pub resolve_var: Box<VariableResolver>,
+    /// The path of the document, for variables such as `$TM_FILENAME`.
+    pub path: Option<PathBuf>,
     pub tab_width: usize,
     pub indent_style: IndentStyle,
     pub line_ending: &'static str,
@@ -184,7 +195,7 @@ impl SnippetRenderCtx {
     #[cfg(test)]
     pub(super) fn test_ctx() -> SnippetRenderCtx {
         SnippetRenderCtx {
-            resolve_var: Box::new(|_| None),
+            path: None,
             tab_width: 4,
             indent_style: IndentStyle::Spaces(4),
             line_ending: "\n",
@@ -193,7 +204,8 @@ impl SnippetRenderCtx {
 }
 
 struct SnippetRender<'a> {
-    ctx: &'a mut SnippetRenderCtx,
+    surroundings: Surroundings<'a>,
+    ctx: &'a SnippetRenderCtx,
     dst: &'a mut RenderedSnippet,
     src: &'a Snippet,
     indent: RopeSlice<'a>,
@@ -213,11 +225,11 @@ impl SnippetRender<'_> {
         match *element {
             SnippetElement::Tabstop { idx } => self.render_tabstop(idx),
             SnippetElement::Variable {
-                ref name,
+                variable,
                 ref default,
                 ref transform,
             } => {
-                if let Some(val) = (self.ctx.resolve_var)(name) {
+                if let Some(val) = variable.and_then(|it| it.resolve(self.surroundings)) {
                     if let Some(transform) = transform {
                         self.push_multiline_str(&transform.apply(
                             (&*val).into(),
@@ -302,7 +314,7 @@ mod tests {
     use nelix_stdx::Range;
 
     use crate::snippets::render::Tabstop;
-    use crate::snippets::{Snippet, SnippetRenderCtx};
+    use crate::snippets::{Snippet, SnippetRenderCtx, Surroundings};
 
     use super::TabstopKind;
 
@@ -313,7 +325,7 @@ mod tests {
             &doc,
             &crate::Selection::point(pos),
             |_| (pos, pos),
-            &mut SnippetRenderCtx::test_ctx(),
+            &SnippetRenderCtx::test_ctx(),
         );
         tx.apply(&mut doc);
         doc.to_string()
@@ -331,6 +343,69 @@ mod tests {
     }
 
     #[test]
+    fn variables_have_the_value_at_each_cursor() {
+        let mut doc = ropey::Rope::from("a\nb\n");
+        let selection = crate::Selection::new(
+            [1, 3]
+                .map(crate::selection::Range::point)
+                .into_iter()
+                .collect(),
+            0,
+        );
+        let ctx = SnippetRenderCtx {
+            path: Some("main.rs".into()),
+            ..SnippetRenderCtx::test_ctx()
+        };
+        let snippet = Snippet::parse(" $TM_FILENAME:$TM_LINE_NUMBER").unwrap();
+        let (tx, _, _) = snippet.render(&doc, &selection, |range| (range.head, range.head), &ctx);
+        tx.apply(&mut doc);
+        assert_eq!(doc, "a main.rs:1\nb main.rs:2\n");
+    }
+
+    #[test]
+    fn variable_is_transformed() {
+        assert_eq!(
+            inserted("one_two", "=${TM_CURRENT_WORD/(.*)/${1:/pascalcase}/}", 7),
+            "one_two=OneTwo"
+        );
+    }
+
+    #[test]
+    fn variable_without_a_value_uses_its_default() {
+        assert_eq!(inserted("", "${TM_FILENAME:none}$TM_FILENAME", 0), "none");
+    }
+
+    #[test]
+    fn unknown_variable_is_a_placeholder_after_the_others() {
+        let tabstop = |ranges: &[(usize, usize)], kind| Tabstop {
+            ranges: ranges
+                .iter()
+                .map(|&(start, end)| Range { start, end })
+                .collect(),
+            parent: None,
+            kind,
+        };
+        assert_snippet(
+            "$foo ${bar} $foo ${1:x}",
+            "foo bar foo x",
+            &[
+                tabstop(&[(12, 13)], TabstopKind::Placeholder),
+                tabstop(&[(0, 3), (8, 11)], TabstopKind::Placeholder),
+                tabstop(&[(4, 7)], TabstopKind::Placeholder),
+                tabstop(&[(13, 13)], TabstopKind::Empty),
+            ],
+        );
+    }
+
+    #[test]
+    fn invalid_transform_is_reported_and_keeps_the_value() {
+        let src = "=${TM_CURRENT_WORD/(?=o)/x/}";
+        assert_eq!(inserted("one", src, 3), "one=one");
+        let rendered = Snippet::parse(src).unwrap().prepare_render();
+        assert_eq!(rendered.invalid_transform.as_deref(), Some("(?=o)"));
+    }
+
+    #[test]
     fn choice_inserts_first_option() {
         assert_eq!(inserted("\n", "${1|one,two|} $2", 0), "one \n");
     }
@@ -343,7 +418,8 @@ mod tests {
                 &mut rendered_snippet,
                 "\t".into(),
                 false,
-                &mut SnippetRenderCtx::test_ctx(),
+                Surroundings::test(),
+                &SnippetRenderCtx::test_ctx(),
                 0,
             )
             .0;
@@ -395,7 +471,8 @@ mod tests {
                 &mut rendered,
                 "".into(),
                 false,
-                &mut SnippetRenderCtx::test_ctx(),
+                Surroundings::test(),
+                &SnippetRenderCtx::test_ctx(),
                 0,
             );
             let tabstops = &rendered.tabstops;
@@ -417,7 +494,8 @@ mod tests {
             &mut rendered,
             "".into(),
             false,
-            &mut SnippetRenderCtx::test_ctx(),
+            Surroundings::test(),
+            &SnippetRenderCtx::test_ctx(),
             0,
         );
         assert!(
