@@ -3,8 +3,9 @@
 This is the plan for Nelix's next major features: what we will build, in what
 order, and how we will know each part is finished.
 
-**Status:** M1 to M9 are done and M10 is next. All [decisions](#decisions) are made.
-**Last updated:** 2026-12-26
+**Status:** M1 to M9 are done, and the [first official release](#first-release),
+`27.01`, is next. All [decisions](#decisions) are made.
+**Last updated:** 2026-12-27
 
 | Milestone | Outcome | Depends on | Status |
 | --- | --- | --- | --- |
@@ -17,11 +18,10 @@ order, and how we will know each part is finished.
 | [M7: Documentation site](#m7-documentation-site) | A new site, written and designed for Nelix | M2 to M6 | Done |
 | [M8: General cleanup](#m8-general-cleanup) | Leftovers from earlier milestones are fixed | None | Done |
 | [M9: Git review and polish](#m9-git-review-and-polish) | Review and stage changes, compare versions side by side, and close small everyday gaps | M2, M3, M4 | Done |
-| [M10: Package managers](#m10-package-managers) | Nelix can be installed with Homebrew and winget | M6, the beta | Not started |
 
-`26.12` is a [beta](#beta), released on 2026-12-26, before M8. The [first proper
-release](#first-release) follows in 2027, when M1 to M9 are done. M10 can come before
-or after it.
+`26.12` was a [beta](#beta), released on 2026-12-26. The [first official
+release](#first-release) is `27.01`, for January 2027. Nelix is only published on
+GitHub Releases (D26).
 
 ## How to use this document
 
@@ -113,7 +113,7 @@ affects.
 | ID | Question | Recommendation | Answer |
 | --- | --- | --- | --- |
 | D25 | Do we pay to sign the macOS and Windows builds? Without it, people who download Nelix in a browser see a security warning. It needs a paid Apple developer account and a Windows signing certificate. | Not for the first release. Publish checksums and signed build records, which are free, and add paid signing if the warnings put people off. | No paid signing. Publish the free checksums and build records, and explain the warning in the install guide. |
-| D26 | Where do we publish? | GitHub Releases with an install script, Homebrew, winget and a Debian package. Leave other package managers to volunteers. | Yes. Changed on 2026-12-26: only GitHub Releases, with the install script and all downloads, to begin with. Homebrew and winget became a milestone of their own, now M10. |
+| D26 | Where do we publish? | GitHub Releases with an install script, Homebrew, winget and a Debian package. Leave other package managers to volunteers. | Yes. Changed on 2026-12-26: only GitHub Releases, with the install script and all downloads, to begin with. Changed on 2026-12-27: this is final. People install and update Nelix with an install script, now also for Windows, or with a file from the release page. Homebrew and winget are dropped, along with the milestone for them. |
 | D27 | Do we keep mdBook for the documentation site? | Yes, with our own design. The generated pages already work with it, and it needs no extra toolchain. A different site generator gives more design freedom, but adds one to maintain. | Yes |
 
 ### M9 decisions
@@ -127,7 +127,7 @@ affects.
 | D32 | What can the side-by-side diff compare a file with? | The last commit, or an older one picked from the history of the file. Also the file on disk after a conflict with another program (D10). Not branches, what is staged, or two unrelated files. | Yes |
 | D33 | How are the two sides laid out? | Lined up with blank filler rows, and scrolling together. The left is read-only, the right is the real file and can be edited. Unchanged parts are folded. A terminal that is too narrow gets a diff in one column. | Yes |
 | D34 | How are merge conflicts resolved? | In the file itself: conflicts are colored, and keys go to the next one and keep ours, theirs or both. No three-way view. | Yes |
-| D35 | Does the first proper release wait for M9? | No. M9 can come after it. | It waits for M9, but not for M10. |
+| D35 | Does the first proper release wait for M9? | No. M9 can come after it. | It waits for M9. |
 | D36 | What may the list of recent files store? | Only paths, on this computer, listed for each workspace. No setting, and no cursor positions or sessions. | Yes |
 | D37 | When are all matches of a search highlighted, with a count such as `3/17`? | While typing the search and while stepping with `n` and `N`. `Escape` in normal mode or an edit clears them. No setting. | Yes |
 | D38 | What does staging do with unsaved edits? | Stage the text in the buffer, because the marks in the gutter include unsaved edits too. Staging never saves the file. | Yes |
@@ -680,21 +680,19 @@ made with it.
   - Notes: Only a real release makes the build records, because they are public.
 - [x] **6.2.4** Publish to the other D26 channels from the same run.
   - Completed: 2026-12-25 in #32
-  - Notes: Homebrew uses our own tap. Its main list doesn't accept new projects that few people use yet.
-  - Notes: Never tried for real yet: the push to the tap and the winget pull request. A dry run installs from both, but can't publish.
-  - Notes: Taken out of the release on 2026-12-26 and moved to what is now M10. Dry runs still install from both.
+  - Notes: Homebrew and winget were taken out on 2026-12-26, before they were ever used, and dropped on 2026-12-27 (D26).
 - [x] **6.2.5** Require one approval before anything becomes public.
   - Completed: 2026-12-25 in #32
   - Notes: The reviewer is a repository setting. A release stops if it is missing.
 - [x] **6.2.6** Publish all files or none, and make a failed release safe to run again.
   - Completed: 2026-12-25 in #32
-  - Notes: GitHub shows the files together, once all arrived. Homebrew and winget follow, because they download from there. If one fails, running it again finishes the rest.
+  - Notes: GitHub shows the files together, once all arrived.
 
 ### 6.3 Practice
 
 - [x] **6.3.1** Add a dry run that does everything except publish, and run it weekly.
   - Completed: 2026-12-25 in #32
-  - Notes: It also runs for pull requests that change the packaging. Its packages can serve as the release candidate for R.2.
+  - Notes: It also runs for pull requests that change the packaging.
 - [x] **6.3.2** Rewrite `docs/releases.md`, including how to withdraw a bad release.
   - Completed: 2026-12-25 in #32
 
@@ -948,46 +946,31 @@ These are free today, except `Space g`. They can still change while building.
 - Everything in the file tree can be reached without the arrow keys, and opened without `Enter`.
 - No setting was added.
 
-## M10: Package managers
-
-**Goal:** people can install and update Nelix with the package manager they already
-use.
-
-**Where we are now:** a release only publishes on GitHub. `cargo xtask release-files`
-still writes the Homebrew formula and the winget manifests, and dry runs install from
-them. `publish-homebrew.sh` and `publish-winget.sh` in `.github/scripts` are written
-but not used. #32 has the steps of `release.yml` that ran them, and the instructions
-for the setup and for withdrawing a release that were in `docs/releases.md`.
-
-- [ ] **10.1** Publish to our own Homebrew tap from the release workflow. This needs a `homebrew-nelix` repository and a deploy key.
-- [ ] **10.2** Open the winget pull request from the release workflow. This needs a fork of `microsoft/winget-pkgs` and a token.
-- [ ] **10.3** Add both to the readme, the home page, the install page and `docs/releases.md`.
-
-**Done when**
-
-- One tag updates GitHub, Homebrew and winget, and a failed channel can be run again.
-- `brew install` and `winget install` work on a clean computer.
-
 ## Beta
 
-`26.12`, the last version of 2026. It gets Nelix into people's hands before the
-first proper release, and has a normal version number. It is published on GitHub only, with an install
-script for Linux and macOS and downloads for every platform.
+`26.12`, the last version of 2026. It got Nelix into people's hands before the
+first official release, and has a normal version number.
 
 - [x] **B.1** Do the one-time setup in [docs/releases.md](docs/releases.md#set-up-once).
   - Completed: 2026-12-26
 - [x] **B.2** Publish `26.12` through the M6 pipeline.
   - Completed: 2026-12-26, prepared in #37
   - Notes: The macOS builds had to be started three times, because GitHub had no free runner.
-- [ ] **B.3** Sort what people report into what has to be fixed before the first proper release and what can wait. Urgent fixes go out as `26.12.1` and so on.
+- [x] **B.3** Sort what people report into what has to be fixed before the first official release and what can wait.
+  - Completed: 2026-12-27
+  - Notes: Everything that was reported is fixed, most recently in #44 to #48.
 
 ## First release
 
-The first proper release, in 2027. Starts when the beta is out and M1 to M9 are done.
+`27.01`, the first official release. It is for January 2027, and comes out in December
+2026.
 
-- [ ] **R.1** Set the version to the release month, and remove the notes about the beta from the readme, the home page and the install page.
-- [ ] **R.2** Run a release candidate through the M6 pipeline and use it daily for two weeks.
-- [ ] **R.3** Fix what that finds, then publish.
+- [x] **R.1** Set the version, and remove the notes about the beta from the readme, the home page and the install page.
+  - Completed: 2026-12-27 in #49
+- [x] **R.2** Make the install scripts the way to install and update Nelix on every system (D26).
+  - Completed: 2026-12-27 in #49
+  - Notes: Windows got a script of its own. This replaces using a release candidate for two weeks, which was dropped on 2026-12-27 to release right away.
+- [ ] **R.3** Publish `27.01` through the M6 pipeline.
 
 ## Out of scope
 
@@ -996,3 +979,4 @@ These aren't planned. Adding one means changing this roadmap first.
 - A plugin system or scripting language
 - A graphical version outside the terminal
 - Installing language toolchains such as Rust, Go or Java
+- Publishing to package managers such as Homebrew or winget (D26)

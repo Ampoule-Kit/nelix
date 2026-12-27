@@ -10,14 +10,6 @@ draft=$(gh release list --limit 1000 --json tagName,isDraft \
 
 if [[ $draft == false ]]; then
     echo "$VERSION is already public. Its files stay as they are."
-    # If this run built the packages again, the other channels must still get the checksums of
-    # the public files.
-    gh release download "$VERSION" --pattern SHA256SUMS --output public-sums
-    while read -r sum name; do
-        public=$(awk -v name="$name" '$2 == name { print $1 }' public-sums)
-        [[ -n $public ]] || { echo "::error::The public release has no $name" >&2; exit 1; }
-        find channels -type f -exec sed -i "s/$sum/$public/g" {} +
-    done < SHA256SUMS
     exit
 fi
 
@@ -26,9 +18,9 @@ if [[ $draft == true ]]; then
     gh release delete "$VERSION" --yes
 fi
 
-mapfile -t files < <(find . -maxdepth 1 -type f)
+mapfile -t files < <(find . -maxdepth 1 -type f ! -name notes.md)
 gh release create "$VERSION" --draft --verify-tag --title "Nelix $VERSION" \
-    --notes-file channels/notes.md "${files[@]}"
+    --notes-file notes.md "${files[@]}"
 
 # Nobody sees the draft until every file arrived intact.
 uploaded=$(mktemp -d)

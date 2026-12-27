@@ -1,5 +1,7 @@
 # Build from source
 
+Most people don't need this. [Install Nelix](./install.md) has the finished releases.
+
 You need:
 
 - [Rust](https://rustup.rs), installed with `rustup`. It picks the right version by
@@ -62,6 +64,15 @@ another one:
 ```sh
 cargo install --profile opt --config 'build.rustflags=["-C", "target-cpu=native"]' \
   --path nelix-term --locked
+```
+
+## Build with Nix
+
+Nelix has a [flake](https://wiki.nixos.org/wiki/Flakes). This builds the development
+version and starts it:
+
+```sh
+nix run github:MorneVenter/nelix
 ```
 
 ## Grammars

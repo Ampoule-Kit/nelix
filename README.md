@@ -23,20 +23,24 @@ In Nelix, you select first and then act, so you always see what a command will c
 
 # Get started
 
-Nelix is in beta. It is ready to try, but expect some rough edges, and please
-[report](https://github.com/MorneVenter/nelix/issues) what goes wrong.
-
 On Linux and macOS:
 
 ```sh
 curl -fsSL https://github.com/MorneVenter/nelix/releases/latest/download/install.sh | sh
 ```
 
-On Windows, [download the archive](https://morneventer.github.io/nelix/install.html#archives)
-and unpack it. There are also
-[packages for Debian and others](https://morneventer.github.io/nelix/install.html).
+On Windows, in PowerShell:
 
-Then run `nlx --tutor`. It teaches the basics in half an hour.
+```powershell
+irm https://github.com/MorneVenter/nelix/releases/latest/download/install.ps1 | iex
+```
+
+Run the same command again to update. You can also download Nelix from the
+[releases page](https://github.com/MorneVenter/nelix/releases). The
+[install guide](https://morneventer.github.io/nelix/install.html) explains both.
+
+Then run `nlx --tutor`. It teaches the basics in half an hour. If something goes wrong,
+please [report it](https://github.com/MorneVenter/nelix/issues).
 
 # Documentation
 

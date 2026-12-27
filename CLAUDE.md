@@ -83,4 +83,4 @@ When a change makes one of these wrong, correct it in the same pull request.
 
 - Bundled themes from other projects stay in `runtime/themes/third-party` with their author and license comments. Nelix's own go in `runtime/themes`.
 - Keep `LICENSE` and third-party notices.
-- Versions are `YY.MM`, written in `Cargo.toml` as SemVer: `26.12` is `26.12.0`.
+- Versions are `YY.MM`, written in `Cargo.toml` as SemVer: `27.01` is `27.1.0`.

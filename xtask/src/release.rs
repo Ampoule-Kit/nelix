@@ -1,7 +1,5 @@
-//! Checks that a release is ready, and writes the files that package managers need for it.
+//! Checks that a release is ready, and completes its files.
 //! The release workflow runs these; see `docs/releases.md`.
-
-mod channels;
 
 use std::{collections::BTreeMap, fmt, fs, path::Path};
 
@@ -9,9 +7,10 @@ use sha2::{Digest, Sha256};
 
 use crate::{DynError, path::project_root};
 
-const REPOSITORY: &str = "https://github.com/MorneVenter/nelix";
+/// The scripts in `contrib` that install a release or update to it.
+const INSTALL_SCRIPTS: [&str; 2] = ["install.ps1", "install.sh"];
 
-/// What every release contains besides `install.sh`, written as the part after `nelix-<version>-`.
+/// What every release contains besides these scripts, written as the part after `nelix-<version>-`.
 const PACKAGES: [&str; 13] = [
     "aarch64-linux.AppImage",
     "aarch64-linux.AppImage.zsync",
@@ -167,8 +166,18 @@ pub fn check(mut args: impl Iterator<Item = String>) -> Result<(), DynError> {
     Ok(())
 }
 
-/// Completes a directory with all packages: adds the install script and the checksums, and writes
-/// the release notes and the files for package managers to `channels`.
+/// An install script with its version filled in, so that it always installs the release that it
+/// belongs to.
+fn install_script(script: &str, version: Version) -> Result<String, String> {
+    const PLACEHOLDER: &str = "@VERSION@";
+    if script.matches(PLACEHOLDER).count() != 1 {
+        return Err(format!("An install script must contain {PLACEHOLDER} once"));
+    }
+    Ok(script.replace(PLACEHOLDER, &version.to_string()))
+}
+
+/// Completes a directory with all packages: adds the install scripts, the checksums, and the
+/// release notes in `notes.md`.
 pub fn files(mut args: impl Iterator<Item = String>) -> Result<(), DynError> {
     let dir = args.next().ok_or("Give the directory with the packages")?;
     let dir = Path::new(&dir);
@@ -186,12 +195,11 @@ pub fn files(mut args: impl Iterator<Item = String>) -> Result<(), DynError> {
         return Err(format!("Expected the files {expected:#?}, but found {found:#?}").into());
     }
 
-    let script = read("contrib/install.sh")?;
-    fs::write(
-        dir.join("install.sh"),
-        channels::install_script(&script, version)?,
-    )?;
-    expected.push("install.sh".into());
+    for name in INSTALL_SCRIPTS {
+        let script = read(&format!("contrib/{name}"))?;
+        fs::write(dir.join(name), install_script(&script, version)?)?;
+        expected.push(name.into());
+    }
 
     let mut sums = BTreeMap::new();
     for name in expected {
@@ -212,13 +220,7 @@ pub fn files(mut args: impl Iterator<Item = String>) -> Result<(), DynError> {
 
     let changelog = read("CHANGELOG.md")?;
     let notes = Entry::find(&changelog, version)?.notes;
-    let channels = dir.join("channels");
-    fs::create_dir_all(channels.join("winget"))?;
-    fs::write(channels.join("notes.md"), format!("{notes}\n"))?;
-    fs::write(channels.join("nelix.rb"), channels::formula(version, &sums))?;
-    for (name, text) in channels::winget(version, &sums) {
-        fs::write(channels.join("winget").join(name), text)?;
-    }
+    fs::write(dir.join("notes.md"), format!("{notes}\n"))?;
     Ok(())
 }
 
@@ -282,6 +284,19 @@ mod test {
         let check = |tag| agreed_version("26.12.0", CHANGELOG, APPSTREAM, tag);
         assert!(check(None).is_ok());
         assert!(check(Some("26.12")).is_err());
+    }
+
+    #[test]
+    fn install_scripts_get_the_version() {
+        assert_eq!(
+            install_script("version=@VERSION@", version("27.5.0")),
+            Ok("version=27.05".into())
+        );
+        assert!(install_script("version=", version("27.5.0")).is_err());
+        for name in INSTALL_SCRIPTS {
+            let script = read(&format!("contrib/{name}")).unwrap();
+            install_script(&script, version("27.5.0")).unwrap();
+        }
     }
 
     #[test]
