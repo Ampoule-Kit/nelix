@@ -152,6 +152,16 @@ impl SlowServer {
         doc!(self.app.editor).text().to_string()
     }
 
+    fn screen(&self) -> String {
+        let screen = self.app.screen();
+        let area = *screen.area();
+        let lines = (0..area.height).map(|row| {
+            let cells = (0..area.width).filter_map(|column| screen.get(column, row));
+            cells.map(|cell| cell.symbol.as_str()).collect::<String>()
+        });
+        lines.collect::<Vec<_>>().join("\n")
+    }
+
     fn cursor(&self) -> usize {
         let (view, doc) = current_ref!(self.app.editor);
         doc.selection(view.id)
@@ -207,6 +217,58 @@ async fn a_snippet_with_an_unusable_pattern_shows_an_error() -> anyhow::Result<(
     assert!(message.contains("(?=x)"), "{message}");
     assert_eq!(*severity, nelix_view::editor::Severity::Error);
     server.close().await
+}
+
+/// Opens the documentation of a completion and returns the screen.
+async fn screen_with_documentation(documentation: &str) -> anyhow::Result<String> {
+    let mut server = SlowServer::start("\n", &format!("documentation:{documentation}")).await?;
+    server.complete("doc").await?;
+    server.press("<tab>").await?;
+    let screen = server.screen();
+    server.close().await?;
+    Ok(screen)
+}
+
+const PLAIN_TEXT: &str = r##""# not a title\n    2 *3* __init__ <b> `x`\n\n\n- end""##;
+
+fn assert_shows_plain_text(screen: &str) {
+    let mut lines = screen
+        .lines()
+        .skip_while(|line| !line.contains("the detail"));
+    for expected in [
+        "the detail",
+        "",
+        "# not a title",
+        "    2 *3* __init__ <b> `x`",
+        "",
+        "",
+        "- end",
+    ] {
+        let line = lines.next().unwrap_or_default();
+        assert!(line.contains(expected), "no {expected:?} in {screen}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn plain_text_documentation_of_a_completion_is_shown_as_it_is() -> anyhow::Result<()> {
+    let documentation = format!(r#"{{"kind":"plaintext","value":{PLAIN_TEXT}}}"#);
+    assert_shows_plain_text(&screen_with_documentation(&documentation).await?);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn unmarked_documentation_of_a_completion_is_plain_text() -> anyhow::Result<()> {
+    assert_shows_plain_text(&screen_with_documentation(PLAIN_TEXT).await?);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn markdown_documentation_of_a_completion_is_formatted() -> anyhow::Result<()> {
+    let screen =
+        screen_with_documentation(r#"{"kind":"markdown","value":"some *formatted* text"}"#).await?;
+    assert!(screen.contains("the detail"), "{screen}");
+    assert!(screen.contains("some formatted text"), "{screen}");
+    Ok(())
 }
 
 #[tokio::test(flavor = "multi_thread")]

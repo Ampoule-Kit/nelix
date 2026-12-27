@@ -645,6 +645,11 @@ impl Client {
                                     String::from("additionalTextEdits"),
                                 ],
                             }),
+                            // If not specified, servers send plain text, or Markdown marked as plain text.
+                            documentation_format: Some(vec![
+                                lsp::MarkupKind::Markdown,
+                                lsp::MarkupKind::PlainText,
+                            ]),
                             insert_replace_support: Some(true),
                             deprecated_support: Some(true),
                             tag_support: Some(lsp::TagSupport {
