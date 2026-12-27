@@ -2030,7 +2030,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-core"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -2065,7 +2065,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-dap"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -2084,7 +2084,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-dap-types"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2092,7 +2092,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-event"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "foldhash 0.2.0",
@@ -2105,7 +2105,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-loader"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "cc",
@@ -2126,7 +2126,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-lsp"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -2161,11 +2161,11 @@ dependencies = [
 
 [[package]]
 name = "nelix-parsec"
-version = "26.12.0"
+version = "27.1.0"
 
 [[package]]
 name = "nelix-stdx"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "bitflags 2.13.2",
  "dunce",
@@ -2186,7 +2186,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-term"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -2232,7 +2232,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-tools"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -2255,7 +2255,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-tui"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -2271,7 +2271,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-vcs"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -2289,7 +2289,7 @@ dependencies = [
 
 [[package]]
 name = "nelix-view"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -3902,7 +3902,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "26.12.0"
+version = "27.1.0"
 dependencies = [
  "nelix-core",
  "nelix-loader",

@@ -20,7 +20,11 @@ Updated languages and queries:
 Packaging:
 -->
 
-# Unreleased
+# 27.01 (2026-12-27)
+
+The first official release of Nelix, for January 2027. The beta, 26.12, came before it.
+
+[Install or update it](https://morneventer.github.io/nelix/install.html) with the install script, or with a download from the [releases page](https://github.com/MorneVenter/nelix/releases). If you installed the beta with the script, run the same command again.
 
 Breaking changes:
 
@@ -66,6 +70,8 @@ Updated languages and queries:
 
 Packaging:
 
+- An install script for Windows. If you unpacked the archive of the beta, remove that folder first
+- The install scripts also update Nelix: run the same command again. They say so if another copy of Nelix could start instead, and keep the old version if something goes wrong
 - The Nix flake builds again. It uses the Rust version Nelix is developed with, not the older one in nixpkgs
 
 # 26.12 (2026-12-26)
