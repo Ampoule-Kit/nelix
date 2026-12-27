@@ -7,7 +7,7 @@ use crate::{
 use dap::{StackFrame, Thread, ThreadStates};
 use nelix_core::syntax::config::{DebugConfigCompletion, DebugTemplate};
 use nelix_dap::{self as dap, Client, ConnectionType, Epoch, requests::TerminateArguments};
-use nelix_view::{Theme, editor::Breakpoint};
+use nelix_view::{Theme, breakpoints::Breakpoint};
 
 use serde_json::{Value, to_value};
 use tui::text::Spans;
@@ -78,18 +78,6 @@ fn thread_picker(
             compositor.push(Box::new(picker));
         },
     );
-}
-
-fn get_breakpoint_at_current_line(editor: &mut Editor) -> Option<(usize, Breakpoint)> {
-    let (view, doc) = current!(editor);
-    let text = doc.text().slice(..);
-
-    let line = doc.selection(view.id).primary().cursor_line(text);
-    let path = doc.path()?;
-    editor.breakpoints.get(path).and_then(|breakpoints| {
-        let i = breakpoints.iter().position(|b| b.line == line);
-        i.map(|i| (i, breakpoints[i].clone()))
-    })
 }
 
 // -- DAP
@@ -444,17 +432,14 @@ pub fn dap_toggle_breakpoint(cx: &mut Context) {
 }
 
 pub fn dap_toggle_breakpoint_impl(cx: &mut Context, path: PathBuf, line: usize) {
-    let breakpoints = cx.editor.breakpoints.entry(path.clone()).or_default();
+    let breakpoints = cx.editor.breakpoints_mut(&path);
     if let Some(pos) = breakpoints
         .iter()
         .position(|breakpoint| breakpoint.line == line)
     {
         breakpoints.remove(pos);
     } else {
-        breakpoints.push(Breakpoint {
-            line,
-            ..Default::default()
-        });
+        breakpoints.push(Breakpoint::new(line));
     }
 
     send_breakpoints(cx.editor, path);
@@ -667,86 +652,60 @@ pub fn dap_disable_exceptions(cx: &mut Context) {
 }
 
 pub fn dap_edit_condition(cx: &mut Context) {
-    if let Some((pos, breakpoint)) = get_breakpoint_at_current_line(cx.editor) {
-        let Some(path) = doc!(cx.editor).path().map(ToOwned::to_owned) else {
-            return;
-        };
-        let callback = Box::pin(async move {
-            let call: Callback = Callback::EditorCompositor(Box::new(move |editor, compositor| {
-                let mut prompt = Prompt::new(
-                    "condition:".into(),
-                    None,
-                    ui::completers::none,
-                    move |cx, input: &str, event: PromptEvent| {
-                        if event != PromptEvent::Validate {
-                            return;
-                        }
-
-                        let Some(breakpoints) = cx.editor.breakpoints.get_mut(&path) else {
-                            return;
-                        };
-                        // It may have been removed while the prompt was open.
-                        let Some(breakpoint) = breakpoints.get_mut(pos) else {
-                            return;
-                        };
-                        breakpoint.condition = match input {
-                            "" => None,
-                            input => Some(input.to_owned()),
-                        };
-
-                        send_breakpoints(cx.editor, path.clone());
-                    },
-                );
-                if let Some(condition) = breakpoint.condition {
-                    prompt.insert_str(&condition, editor)
-                }
-                compositor.push(Box::new(prompt));
-            }));
-            Ok(call)
-        });
-        cx.jobs.callback(callback);
-    }
+    edit_breakpoint(cx, "condition:", |breakpoint| &mut breakpoint.condition);
 }
 
 pub fn dap_edit_log(cx: &mut Context) {
-    if let Some((pos, breakpoint)) = get_breakpoint_at_current_line(cx.editor) {
-        let Some(path) = doc!(cx.editor).path().map(ToOwned::to_owned) else {
-            return;
-        };
-        let callback = Box::pin(async move {
-            let call: Callback = Callback::EditorCompositor(Box::new(move |editor, compositor| {
-                let mut prompt = Prompt::new(
-                    "log-message:".into(),
-                    None,
-                    ui::completers::none,
-                    move |cx, input: &str, event: PromptEvent| {
-                        if event != PromptEvent::Validate {
-                            return;
-                        }
+    edit_breakpoint(cx, "log-message:", |breakpoint| &mut breakpoint.log_message);
+}
 
-                        let Some(breakpoints) = cx.editor.breakpoints.get_mut(&path) else {
-                            return;
-                        };
-                        let Some(breakpoint) = breakpoints.get_mut(pos) else {
-                            return;
-                        };
-                        breakpoint.log_message = match input {
-                            "" => None,
-                            input => Some(input.to_owned()),
-                        };
+/// Asks for a new value of `field` of the breakpoint on the current line.
+fn edit_breakpoint(
+    cx: &mut Context,
+    prompt: &'static str,
+    field: fn(&mut Breakpoint) -> &mut Option<String>,
+) {
+    let (view, doc) = current!(cx.editor);
+    let text = doc.text().slice(..);
+    let line = doc.selection(view.id).primary().cursor_line(text);
+    let Some(path) = doc.path().map(ToOwned::to_owned) else {
+        return;
+    };
+    let Some(mut breakpoint) = doc.breakpoints().iter().find(|it| it.line == line).cloned() else {
+        return;
+    };
+    let key = breakpoint.key();
+    let old_value = field(&mut breakpoint).take();
 
-                        send_breakpoints(cx.editor, path.clone());
-                    },
-                );
-                if let Some(log_message) = breakpoint.log_message {
-                    prompt.insert_str(&log_message, editor);
-                }
-                compositor.push(Box::new(prompt));
-            }));
-            Ok(call)
-        });
-        cx.jobs.callback(callback);
-    }
+    let callback = Box::pin(async move {
+        let call: Callback = Callback::EditorCompositor(Box::new(move |editor, compositor| {
+            let mut prompt = Prompt::new(
+                prompt.into(),
+                None,
+                ui::completers::none,
+                move |cx, input: &str, event: PromptEvent| {
+                    if event != PromptEvent::Validate {
+                        return;
+                    }
+
+                    let mut breakpoints = cx.editor.breakpoints_mut(&path).iter_mut();
+                    let Some(breakpoint) = breakpoints.find(|it| it.key() == key) else {
+                        cx.editor.set_error("The breakpoint was removed meanwhile");
+                        return;
+                    };
+                    *field(breakpoint) = (!input.is_empty()).then(|| input.to_owned());
+
+                    send_breakpoints(cx.editor, path.clone());
+                },
+            );
+            if let Some(old_value) = old_value {
+                prompt.insert_str(&old_value, editor);
+            }
+            compositor.push(Box::new(prompt));
+        }));
+        Ok(call)
+    });
+    cx.jobs.callback(callback);
 }
 
 pub fn dap_switch_thread(cx: &mut Context) {

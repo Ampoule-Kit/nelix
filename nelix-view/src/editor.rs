@@ -1,5 +1,6 @@
 use crate::{
     Document, DocumentId, View, ViewId,
+    breakpoints::{Breakpoint, take_closed_breakpoints},
     comparison::Comparison,
     document::{
         DocumentOpenError, DocumentSavedEvent, DocumentSavedEventFuture, DocumentSavedEventResult,
@@ -72,19 +73,6 @@ pub use config::*;
 
 pub const DIR_STACK_CAP: usize = 10;
 
-#[derive(Debug, Clone, Default)]
-pub struct Breakpoint {
-    pub id: Option<usize>,
-    pub verified: bool,
-    pub message: Option<String>,
-
-    pub line: usize,
-    pub column: Option<usize>,
-    pub condition: Option<String>,
-    pub hit_condition: Option<String>,
-    pub log_message: Option<String>,
-}
-
 use futures_util::stream::{Flatten, Once};
 
 type Diagnostics = BTreeMap<Uri, Vec<(lsp::Diagnostic, DiagnosticProvider)>>;
@@ -118,7 +106,8 @@ pub struct Editor {
     pub diff_providers: DiffProviderRegistry,
 
     pub debug_adapters: dap::registry::Registry,
-    pub breakpoints: HashMap<PathBuf, Vec<Breakpoint>>,
+    /// The breakpoints in files that aren't open.
+    pub(crate) closed_breakpoints: HashMap<PathBuf, Vec<Breakpoint>>,
 
     pub syn_loader: Arc<ArcSwap<syntax::Loader>>,
     pub theme_loader: Arc<theme::Loader>,
@@ -277,7 +266,7 @@ impl Editor {
             diagnostics: Diagnostics::new(),
             diff_providers: DiffProviderRegistry::default(),
             debug_adapters: dap::registry::Registry::new(),
-            breakpoints: HashMap::new(),
+            closed_breakpoints: HashMap::new(),
             syn_loader,
             theme_loader,
             last_theme: None,
@@ -528,6 +517,7 @@ impl Editor {
         // we have fully unregistered this document from its LS
         doc.language_servers.clear();
         doc.set_path(Some(path));
+        take_closed_breakpoints(&mut self.closed_breakpoints, doc);
         doc.detect_editor_config();
         self.follow_file(doc_id);
         self.refresh_doc_language(doc_id)
@@ -816,6 +806,7 @@ impl Editor {
         self.next_document_id =
             DocumentId(unsafe { NonZeroUsize::new_unchecked(self.next_document_id.0.get() + 1) });
         doc.id = id;
+        take_closed_breakpoints(&mut self.closed_breakpoints, &mut doc);
         self.documents.insert(id, doc);
 
         let (save_sender, save_receiver) = tokio::sync::mpsc::unbounded_channel();
@@ -988,7 +979,13 @@ impl Editor {
             }
         }
 
-        let doc = self.documents.remove(&doc_id).unwrap();
+        let mut doc = self.documents.remove(&doc_id).unwrap();
+        if !doc.breakpoints.is_empty()
+            && let Some(path) = doc.path().map(ToOwned::to_owned)
+        {
+            let breakpoints = std::mem::take(&mut doc.breakpoints);
+            self.closed_breakpoints.insert(path, breakpoints);
+        }
 
         // If the document we removed was visible in all views, we will have no more views. We don't
         // want to close the editor just for a simple buffer close, so we need to create a new view

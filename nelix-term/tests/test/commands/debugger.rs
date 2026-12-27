@@ -178,6 +178,12 @@ fn cursor_line(app: &Application) -> usize {
     doc.selection(view.id).primary().cursor_line(text) + 1
 }
 
+/// The lines of the breakpoints in the current file, counted from 0.
+fn breakpoint_lines(app: &Application) -> Vec<usize> {
+    let breakpoints = doc!(app.editor).breakpoints().iter();
+    breakpoints.map(|breakpoint| breakpoint.line).collect()
+}
+
 fn current_thread_is_stopped(app: &Application) -> bool {
     let debugger = app.editor.debug_adapters.get_active_client();
     debugger.is_some_and(|debugger| debugger.current_stack_frame().is_some())
@@ -211,9 +217,7 @@ async fn editor_stays_usable_while_the_debugger_is_silent() -> anyhow::Result<()
     session.type_keys("i3<esc>").await?;
     adapter.reply(&done, Value::Null).await;
     adapter.reply(&launch, Value::Null).await;
-    session
-        .until(|app| app.editor.breakpoints.values().any(|b| b[0].line == 2))
-        .await;
+    session.until(|app| breakpoint_lines(app) == [2]).await;
 
     adapter.stop("breakpoint").await;
     let trace = session.during(adapter.expect("stackTrace")).await;
@@ -241,11 +245,9 @@ async fn reply_about_changed_breakpoints_is_ignored() -> anyhow::Result<()> {
     adapter.reply(&second, kept).await;
 
     session
-        .until(|app| app.editor.breakpoints.values().any(|b| b[0].verified))
+        .until(|app| doc!(app.editor).breakpoints().iter().any(|b| b.verified))
         .await;
-    let breakpoints = session.app.editor.breakpoints.values().next().unwrap();
-    let lines: Vec<_> = breakpoints.iter().map(|b| b.line).collect();
-    assert_eq!(lines, [1, 2]);
+    assert_eq!(breakpoint_lines(&session.app), [1, 2]);
     Ok(())
 }
 
@@ -340,5 +342,134 @@ async fn starting_the_debugger_can_fail_or_be_cancelled() -> anyhow::Result<()> 
     let (message, severity) = session.app.editor.get_status().unwrap();
     assert!(message.starts_with("Failed to start debug client"));
     assert_eq!(severity, &Severity::Error);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn breakpoints_follow_edits() -> anyhow::Result<()> {
+    let mut session = Session::new().await?;
+    // On "two" and "four".
+    session.type_keys("j<space>Gb<esc>jj<space>Gb<esc>").await?;
+    assert_eq!(breakpoint_lines(&session.app), [1, 3]);
+
+    session.type_keys("ggOzero<esc>").await?;
+    assert_eq!(breakpoint_lines(&session.app), [2, 4]);
+    session.type_keys("u").await?;
+    assert_eq!(breakpoint_lines(&session.app), [1, 3]);
+    session.type_keys("ggjjxd").await?;
+    assert_eq!(breakpoint_lines(&session.app), [1, 2]);
+    // Moving "one" below "two", and back.
+    session.type_keys("gg<A-j>").await?;
+    assert_eq!(breakpoint_lines(&session.app), [0, 2]);
+    session.type_keys("<A-k>").await?;
+    assert_eq!(breakpoint_lines(&session.app), [1, 2]);
+    // Deleting the line of a breakpoint removes it.
+    session.type_keys("jxd").await?;
+    assert_eq!(breakpoint_lines(&session.app), [1]);
+
+    let mut adapter = session.connect().await?;
+    let initialize = session.during(adapter.expect("initialize")).await;
+    adapter.reply(&initialize, json!({})).await;
+    session.during(adapter.expect("launch")).await;
+    adapter.event("initialized", Value::Null).await;
+    let breakpoints = session.during(adapter.expect("setBreakpoints")).await;
+    assert_eq!(
+        breakpoints["arguments"]["breakpoints"],
+        json!([{ "line": 2 }])
+    );
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn breakpoints_follow_changes_on_disk() -> anyhow::Result<()> {
+    let mut session = Session::new().await?;
+    session.type_keys("jj<space>Gb<esc>").await?;
+    std::fs::write(session.file.path(), "zero\none\ntwo\nthree\nfour\n")?;
+    session.type_keys(":reload<ret>").await?;
+    assert_eq!(breakpoint_lines(&session.app), [3]);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn breakpoints_stay_when_a_file_is_closed() -> anyhow::Result<()> {
+    let mut session = Session::new().await?;
+    let path = session.file.path().to_path_buf();
+    session
+        .type_keys("j<space>Gb<esc>ggOzero<esc>:w<ret>")
+        .await?;
+    session.type_keys(":buffer-close<ret>").await?;
+    let closed: Vec<_> = session.app.editor.all_breakpoints().collect();
+    assert_eq!(closed.len(), 1);
+    assert_eq!(closed[0].1[0].line, 2);
+
+    session
+        .type_keys(&format!(":open {}<ret>", path.display()))
+        .await?;
+    assert_eq!(breakpoint_lines(&session.app), [2]);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn debugger_does_not_move_edited_breakpoints_back() -> anyhow::Result<()> {
+    let mut session = Session::new().await?;
+    let mut adapter = session.stopped_at(2).await?;
+    session.type_keys("<space>Gb<esc>").await?;
+    let request = session.during(adapter.expect("setBreakpoints")).await;
+    session.type_keys("ggOzero<esc>").await?;
+
+    // The debugger still has the old text, where it moves the breakpoint down by one line.
+    let reply = json!({ "breakpoints": [{ "id": 1, "verified": false, "line": 3 }] });
+    adapter.reply(&request, reply).await;
+    session.until(|app| breakpoint_lines(app) == [3]).await;
+    session.type_keys("ggOzero<esc>").await?;
+    let changed = json!({ "id": 1, "verified": true, "line": 3 });
+    let changed = json!({ "reason": "changed", "breakpoint": changed });
+    adapter.event("breakpoint", changed).await;
+    session
+        .until(|app| doc!(app.editor).breakpoints()[0].verified)
+        .await;
+    assert_eq!(breakpoint_lines(&session.app), [4]);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn condition_goes_to_the_breakpoint_it_was_asked_for() -> anyhow::Result<()> {
+    let mut session = Session::new().await?;
+    let mut adapter = session.connect().await?;
+    let initialize = session.during(adapter.expect("initialize")).await;
+    let capabilities = json!({ "supportsConditionalBreakpoints": true });
+    adapter.reply(&initialize, capabilities).await;
+    session.during(adapter.expect("launch")).await;
+    adapter.event("initialized", Value::Null).await;
+    adapter.stop("entry").await;
+    let trace = session.during(adapter.expect("stackTrace")).await;
+    adapter.reply(&trace, session.frames(1)).await;
+    session.until(current_thread_is_stopped).await;
+
+    // Breakpoints on the first three lines, with the debugger's ids 1 to 3.
+    for count in 1..=3 {
+        session.type_keys("<space>Gb<esc>").await?;
+        let request = session.during(adapter.expect("setBreakpoints")).await;
+        let set: Vec<_> = (1..=count)
+            .map(|id| json!({ "id": id, "verified": true }))
+            .collect();
+        adapter.reply(&request, json!({ "breakpoints": set })).await;
+        session
+            .until(|app| doc!(app.editor).breakpoints().iter().all(|b| b.verified))
+            .await;
+        session.type_keys("j").await?;
+    }
+
+    session.type_keys("ggj<space>G<C-c>").await?;
+    let removed = json!({ "reason": "removed", "breakpoint": { "id": 1, "verified": false } });
+    adapter.event("breakpoint", removed).await;
+    session.until(|app| breakpoint_lines(app) == [1, 2]).await;
+    session.type_keys("x == 1<ret>").await?;
+    let conditions: Vec<_> = doc!(session.app.editor)
+        .breakpoints()
+        .iter()
+        .map(|breakpoint| breakpoint.condition.as_deref())
+        .collect();
+    assert_eq!(conditions, [Some("x == 1"), None]);
     Ok(())
 }

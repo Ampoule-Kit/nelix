@@ -74,6 +74,7 @@ impl Document {
         }
 
         self.map_folds(changes);
+        self.map_breakpoints(&old_doc, changes);
         let other_views: Vec<_> = self
             .folds
             .keys()

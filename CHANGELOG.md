@@ -48,6 +48,8 @@ Fixes:
 
 - Unusual text no longer crashes the editor in Agda, Beancount, Crystal, Gren, Ink, Koka, Koto, Luau, Mojo, Nickel, Python, Snakemake, Swift, TLA+, Typst, Vento, WESL and YAML files
 - TSX files keep their colors while they have a syntax error. Some errors made the parser run until it gave up
+- Breakpoints stay on their line of code when you add or remove lines above them, undo, or reload the file. Deleting the line removes its breakpoint
+- A condition or log message goes to the breakpoint you chose, even if the debugger removes another one while you type it
 
 Updated languages and queries:
 
