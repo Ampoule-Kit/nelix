@@ -141,6 +141,10 @@ jobs:
             !runtime/grammars/sources
           key: release-grammars-1-${{ matrix.os }}-${{ matrix.target }}-${{ hashFiles('languages.toml', 'nelix-loader/src/grammar.rs', 'nelix-loader/grammar-patches/*') }}
 
+      - name: Fetch grammars
+        if: steps.grammars.outputs.cache-hit != 'true'
+        run: .github/scripts/fetch-grammars.sh
+
       - name: Build
         run: |
           if [[ $GRAMMARS_CACHED == true ]]; then
@@ -200,7 +204,7 @@ jobs:
     name: Package (source)
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       NAME: nelix-${{ needs.check.outputs.version }}-source
     steps:
@@ -211,7 +215,7 @@ jobs:
       - uses: ./.github/actions/rust-setup
 
       - name: Fetch grammars
-        run: cargo run --locked --package nelix-loader --bin nlx-loader
+        run: .github/scripts/fetch-grammars.sh
 
       # Includes the grammar sources, so that Nelix can be built offline.
       - name: Create the archive
