@@ -180,3 +180,28 @@ async fn a_language_can_be_declined_for_good() -> anyhow::Result<()> {
     )
     .await
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reloading_the_config_reports_mistakes_in_the_theme() -> anyhow::Result<()> {
+    let files = Files::lock().await;
+    std::fs::write(files.config(), format!("theme = 'mine'\n{BASE}"))?;
+    let dir = tempfile::tempdir()?;
+    std::fs::create_dir(dir.path().join("themes"))?;
+    let theme = "'ui.selection' = 'blue'\n'comment' = 'blurple'";
+    std::fs::write(dir.path().join("themes/mine.toml"), theme)?;
+
+    let mut app = AppBuilder::new().build()?;
+    app.editor.theme_loader = nelix_view::theme::Loader::new(&[dir.path().to_owned()]).into();
+    test_key_sequence(
+        &mut app,
+        Some(":config-reload<ret>"),
+        Some(&|app| {
+            assert_eq!(app.editor.theme.name(), "mine");
+            let (message, _) = app.editor.get_status().unwrap();
+            assert_eq!(message, "Theme 'mine': `comment`: Unknown color: blurple");
+            assert!(app.editor.is_err());
+        }),
+        false,
+    )
+    .await
+}

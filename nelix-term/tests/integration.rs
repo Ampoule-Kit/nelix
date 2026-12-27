@@ -42,4 +42,5 @@ mod test {
     mod searching;
     mod settings;
     mod splits;
+    mod themes;
 }

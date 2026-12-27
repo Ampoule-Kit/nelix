@@ -774,7 +774,7 @@ fn needs_refresh(setting: &Setting) -> bool {
 }
 
 fn preview_theme(editor: &mut Editor, name: &str) -> anyhow::Result<()> {
-    let theme = editor.theme_loader.load(name)?;
+    let (theme, _) = editor.theme_loader.load(name)?;
     let true_color = editor.config().true_color || crate::true_color();
     anyhow::ensure!(
         true_color || theme.is_16_color(),
