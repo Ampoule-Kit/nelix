@@ -57,7 +57,8 @@ async fn buffer_picker_lists_new_buffers_and_keeps_the_query() -> anyhow::Result
         &mut app,
         vec![
             (Some(&open_two), None),
-            (Some("<space>bnew"), None),
+            // The `$` keeps the query from matching letters of the folder.
+            (Some("<space>bnew$"), None),
             (Some("<esc>"), None),
             (Some(&open_new), Some(&is_open(&two))),
             (Some("<space>'"), None),
