@@ -23,7 +23,7 @@ jobs:
     name: Deploy to GitHub Pages
     # The release workflow also has dry runs, which publish nothing.
     if: >-
-      github.repository == 'MorneVenter/nelix' && github.ref == 'refs/heads/master' &&
+      github.repository == 'Ampoule-Kit/nelix' && github.ref == 'refs/heads/master' &&
       (github.event_name != 'workflow_run' ||
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest

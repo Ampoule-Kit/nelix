@@ -71,7 +71,7 @@ body:
       description: >
         Nelix version (`nlx -V` if using a release, `git describe` if building
         from master).
-        **Make sure that you are using the [latest nelix release](https://github.com/MorneVenter/nelix/releases) or a newer master build**
+        **Make sure that you are using the [latest nelix release](https://github.com/Ampoule-Kit/nelix/releases) or a newer master build**
       placeholder: "nelix 27.01 (5eaa6d97)"
     validations:
       required: true

@@ -1,4 +1,4 @@
-; See: https://github.com/MorneVenter/nelix/blob/master/book/src/guides/indent.md
+; See: https://github.com/Ampoule-Kit/nelix/blob/master/book/src/guides/indent.md
 
 ; indent
 ; ------

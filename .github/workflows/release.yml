@@ -34,7 +34,7 @@ jobs:
   check:
     name: Check the version
     # Forks don't need dry runs, and can't publish.
-    if: github.repository == 'MorneVenter/nelix'
+    if: github.repository == 'Ampoule-Kit/nelix'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -432,12 +432,12 @@ jobs:
   publish:
     name: Publish
     needs: [check, test, assemble, try-linux, try-macos, try-windows]
-    if: github.event_name == 'push' && github.repository == 'MorneVenter/nelix'
+    if: github.event_name == 'push' && github.repository == 'Ampoule-Kit/nelix'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
       name: release # waits for an approval
-      url: https://github.com/MorneVenter/nelix/releases/tag/${{ github.ref_name }}
+      url: https://github.com/Ampoule-Kit/nelix/releases/tag/${{ github.ref_name }}
     permissions:
       contents: write # create the release
       id-token: write # prove that the files come from this workflow

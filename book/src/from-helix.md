@@ -56,5 +56,5 @@ theme = "helix"
 There are no plugins, and none are planned. Nelix builds in what most people need
 instead.
 
-The [changelog](https://github.com/MorneVenter/nelix/blob/master/CHANGELOG.md) has
+The [changelog](https://github.com/Ampoule-Kit/nelix/blob/master/CHANGELOG.md) has
 everything that changed.

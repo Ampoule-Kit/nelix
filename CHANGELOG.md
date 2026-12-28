@@ -24,7 +24,7 @@ Packaging:
 
 The first official release of Nelix, for January 2027. The beta, 26.12, came before it.
 
-[Install or update it](https://morneventer.github.io/nelix/install.html) with the install script, or with a download from the [releases page](https://github.com/MorneVenter/nelix/releases). If you installed the beta with the script, run the same command again.
+[Install or update it](https://ampoule-kit.github.io/nelix/install.html) with the install script, or with a download from the [releases page](https://github.com/Ampoule-Kit/nelix/releases). If you installed the beta with the script, run the same command again.
 
 Breaking changes:
 
@@ -32,7 +32,7 @@ Breaking changes:
 
 Features:
 
-- [Review changes with git](https://morneventer.github.io/nelix/git.html) with `Space g`: undo, stage and unstage one change or a whole file, also before you save. Marks in the gutter, the list of changed files and the file tree show what is staged
+- [Review changes with git](https://ampoule-kit.github.io/nelix/git.html) with `Space g`: undo, stage and unstage one change or a whole file, also before you save. Marks in the gutter, the list of changed files and the file tree show what is staged
 - See who changed a line and why with `Space g b`, and what else that commit changed
 - Compare a file with the last commit side by side with `Space g d`, or with an older commit with `Space g h`. You can edit your side, and the comparison follows
 - Merge conflicts have colors. `]n` and `[n` go between them, and `Space g o`, `Space g t` and `Space g a` keep ours, theirs or both
@@ -76,11 +76,11 @@ Packaging:
 
 # 26.12 (2026-12-26)
 
-The first version of Nelix, and a beta. It is ready to try for daily work, but expect some rough edges, and keep files you care about in version control. Please [report](https://github.com/MorneVenter/nelix/issues) what goes wrong or gets in your way.
+The first version of Nelix, and a beta. It is ready to try for daily work, but expect some rough edges, and keep files you care about in version control. Please [report](https://github.com/Ampoule-Kit/nelix/issues) what goes wrong or gets in your way.
 
-[Install it](https://morneventer.github.io/nelix/install.html), then run `nlx --tutor` or spend [your first hour](https://morneventer.github.io/nelix/first-hour.html) with the guide.
+[Install it](https://ampoule-kit.github.io/nelix/install.html), then run `nlx --tutor` or spend [your first hour](https://ampoule-kit.github.io/nelix/first-hour.html) with the guide.
 
-Nelix is derived from [Helix](https://github.com/helix-editor/helix), and the changes below are compared with it. If you use Helix, read [how to move over](https://morneventer.github.io/nelix/from-helix.html).
+Nelix is derived from [Helix](https://github.com/helix-editor/helix), and the changes below are compared with it. If you use Helix, read [how to move over](https://ampoule-kit.github.io/nelix/from-helix.html).
 
 Known problems:
 
@@ -90,7 +90,7 @@ Known problems:
 - Snippets leave out variables such as `$TM_FILENAME`
 - Reopening the last picker with `Space '` can list buffers that you closed
 - Mistakes in a theme are only reported in the log
-- macOS and Windows warn about files that you download in a browser, because Nelix has no paid certificate. The [install guide](https://morneventer.github.io/nelix/install.html#if-macos-or-windows-warns-you) says what to do
+- macOS and Windows warn about files that you download in a browser, because Nelix has no paid certificate. The [install guide](https://ampoule-kit.github.io/nelix/install.html#if-macos-or-windows-warns-you) says what to do
 
 Breaking changes:
 
@@ -115,7 +115,7 @@ Features:
 - Nelix sets up 15 languages by itself: Rust, Python, TypeScript, JavaScript, Go, C, C++, Java, C#, Lua, Bash, HTML, CSS, JSON and YAML. It offers this when you open a file, and installs the language server, linter and formatter
 - Installed tools can be updated, rolled back and removed on the Languages page of the menu
 - A mistake in `config.toml` or `languages.toml` no longer turns off the whole file. Nelix leaves out the wrong value, names its line and offers to correct it
-- A new [documentation site](https://morneventer.github.io/nelix/), with a guide for the first hour, guides for people who come from Vim or Helix, and lists of all keys, commands and settings. It shows the latest release, and the development version is one click away
+- A new [documentation site](https://ampoule-kit.github.io/nelix/), with a guide for the first hour, guides for people who come from Vim or Helix, and lists of all keys, commands and settings. It shows the latest release, and the development version is one click away
 - The tutorial, `nlx --tutor`, is rewritten. It is shorter, and has lessons for the file tree, folding and settings
 
 Commands:

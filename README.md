@@ -4,7 +4,7 @@
 
 **A text editor for the terminal that works straight after install.**
 
-[![PR check](https://github.com/MorneVenter/nelix/actions/workflows/pr-check.yml/badge.svg?branch=master)](https://github.com/MorneVenter/nelix/actions)
+[![PR check](https://github.com/Ampoule-Kit/nelix/actions/workflows/pr-check.yml/badge.svg?branch=master)](https://github.com/Ampoule-Kit/nelix/actions)
 
 </div>
 
@@ -26,29 +26,29 @@ In Nelix, you select first and then act, so you always see what a command will c
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://github.com/MorneVenter/nelix/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://github.com/MorneVenter/nelix/releases/latest/download/install.ps1 | iex
+irm https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.ps1 | iex
 ```
 
 Run the same command again to update. You can also download Nelix from the
-[releases page](https://github.com/MorneVenter/nelix/releases). The
-[install guide](https://morneventer.github.io/nelix/install.html) explains both.
+[releases page](https://github.com/Ampoule-Kit/nelix/releases). The
+[install guide](https://ampoule-kit.github.io/nelix/install.html) explains both.
 
 Then run `nlx --tutor`. It teaches the basics in half an hour. If something goes wrong,
-please [report it](https://github.com/MorneVenter/nelix/issues).
+please [report it](https://github.com/Ampoule-Kit/nelix/issues).
 
 # Documentation
 
-Everything is at **<https://morneventer.github.io/nelix/>**. Good places to start:
+Everything is at **<https://ampoule-kit.github.io/nelix/>**. Good places to start:
 
-- [Your first hour](https://morneventer.github.io/nelix/first-hour.html)
-- [Coming from Vim](https://morneventer.github.io/nelix/from-vim.html)
-- [All keys](https://morneventer.github.io/nelix/keymap.html)
+- [Your first hour](https://ampoule-kit.github.io/nelix/first-hour.html)
+- [Coming from Vim](https://ampoule-kit.github.io/nelix/from-vim.html)
+- [All keys](https://ampoule-kit.github.io/nelix/keymap.html)
 
 To help with Nelix, read [CONTRIBUTING.md](./docs/CONTRIBUTING.md).
 

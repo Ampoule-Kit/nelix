@@ -15,7 +15,7 @@ You need:
 1. Get the source, and keep it. Nelix uses the `runtime` folder in it.
 
    ```sh
-   git clone https://github.com/MorneVenter/nelix
+   git clone https://github.com/Ampoule-Kit/nelix
    cd nelix
    ```
 
@@ -72,7 +72,7 @@ Nelix has a [flake](https://wiki.nixos.org/wiki/Flakes). This builds the develop
 version and starts it:
 
 ```sh
-nix run github:MorneVenter/nelix
+nix run github:Ampoule-Kit/nelix
 ```
 
 ## Grammars

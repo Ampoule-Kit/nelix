@@ -78,17 +78,17 @@ changes.
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://github.com/MorneVenter/nelix/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://github.com/MorneVenter/nelix/releases/latest/download/install.ps1 | iex
+irm https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.ps1 | iex
 ```
 
 Run the same command again to update. You can also download Nelix from the
-[releases page](https://github.com/MorneVenter/nelix/releases). The
+[releases page](https://github.com/Ampoule-Kit/nelix/releases). The
 [install guide](install.md) explains both.
 
 Then start it with `nlx`. If you are new to modal editors, spend
@@ -98,6 +98,6 @@ different [from Vim](from-vim.md) or [from Helix](from-helix.md).
 ## Free and open
 
 Nelix is licensed under the
-[Mozilla Public License 2.0](https://github.com/MorneVenter/nelix/blob/master/LICENSE).
+[Mozilla Public License 2.0](https://github.com/Ampoule-Kit/nelix/blob/master/LICENSE).
 It is an independent project derived from
 [Helix](https://github.com/helix-editor/helix), and isn't affiliated with it.

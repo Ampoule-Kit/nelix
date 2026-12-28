@@ -23,7 +23,7 @@ jobs:
   check:
     name: Tools (${{ matrix.os }})
     # Forks don't need to know when a download breaks.
-    if: github.event_name != 'schedule' || github.repository == 'MorneVenter/nelix'
+    if: github.event_name != 'schedule' || github.repository == 'Ampoule-Kit/nelix'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:

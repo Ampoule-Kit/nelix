@@ -9,8 +9,8 @@ src = "src"
 site-url = "/nelix/"
 default-theme = "light"
 preferred-dark-theme = "dark"
-git-repository-url = "https://github.com/MorneVenter/nelix"
-edit-url-template = "https://github.com/MorneVenter/nelix/edit/master/book/{path}"
+git-repository-url = "https://github.com/Ampoule-Kit/nelix"
+edit-url-template = "https://github.com/Ampoule-Kit/nelix/edit/master/book/{path}"
 additional-css = ["theme/site.css"]
 no-section-label = true
 # `theme/index.hbs` says when each one runs.

@@ -1,4 +1,4 @@
-; See: https://github.com/MorneVenter/nelix/blob/master/book/src/guides/textobject.md
+; See: https://github.com/Ampoule-Kit/nelix/blob/master/book/src/guides/textobject.md
 
 ; function.inside & around
 ; ------------------------

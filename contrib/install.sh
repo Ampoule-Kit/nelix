@@ -1,14 +1,14 @@
 #!/bin/sh
 # Installs Nelix for the current user on Linux or macOS, or updates it:
 #
-#   curl -fsSL https://github.com/MorneVenter/nelix/releases/latest/download/install.sh | sh
+#   curl -fsSL https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.sh | sh
 #
 # It puts Nelix in ~/.local/lib/nelix and links ~/.local/bin/nlx to it. Remove both to uninstall.
 set -eu
 
 # The release workflow fills this in.
 version=@VERSION@
-url=${NELIX_DOWNLOAD_URL:-https://github.com/MorneVenter/nelix/releases/download/$version}
+url=${NELIX_DOWNLOAD_URL:-https://github.com/Ampoule-Kit/nelix/releases/download/$version}
 
 lib=$HOME/.local/lib
 app=$lib/nelix

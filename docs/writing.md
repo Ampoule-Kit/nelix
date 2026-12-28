@@ -54,7 +54,7 @@ Use the same word for the same thing everywhere.
   (`Space f`).
 - Write a capital letter for Shift: `D`, not `Shift-d`.
 - In config files, keys have [other
-  names](https://morneventer.github.io/nelix/key-bindings.html), such as `C-w` and
+  names](https://ampoule-kit.github.io/nelix/key-bindings.html), such as `C-w` and
   `ret`. Use those only in config examples.
 - Show commands with their colon: `:write`. Use the full name, and mention the short one
   once.

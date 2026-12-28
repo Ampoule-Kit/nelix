@@ -1,7 +1,7 @@
 ; Concerto Language - Locals Queries (Nelix)
 ; ============================================
 ; Nelix-specific local scope/definition/reference tracking. For use in
-; MorneVenter/nelix at runtime/queries/concerto/locals.scm
+; Ampoule-Kit/nelix at runtime/queries/concerto/locals.scm
 ;
 ; Nelix uses the same @local.scope, @local.definition, and @local.reference
 ; capture names as tree-sitter convention.
