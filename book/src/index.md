@@ -81,15 +81,22 @@ On Linux and macOS:
 curl -fsSL https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.sh | sh
 ```
 
+Or with [Homebrew](https://brew.sh/), on macOS or Linux:
+
+```sh
+brew install ampoule-kit/tap/nelix
+```
+
 On Windows, in PowerShell:
 
 ```powershell
 irm https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.ps1 | iex
 ```
 
-Run the same command again to update. You can also download Nelix from the
+To update, run the install script again, or `brew upgrade nelix`. You can
+also download Nelix from the
 [releases page](https://github.com/Ampoule-Kit/nelix/releases). The
-[install guide](install.md) explains both.
+[install guide](install.md) explains each way.
 
 Then start it with `nlx`. If you are new to modal editors, spend
 [your first hour](first-hour.md) with the guide. If you aren't, read what is

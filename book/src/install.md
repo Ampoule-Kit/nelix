@@ -44,10 +44,34 @@ With [Homebrew](https://brew.sh/) on macOS or Linux:
 brew install ampoule-kit/tap/nelix
 ```
 
-It comes from the Nelix project's own
-[tap](https://github.com/Ampoule-Kit/homebrew-tap), not from Homebrew itself. On Linux it
-needs the same glibc as the install script. To uninstall Nelix, run
-`brew uninstall nelix`.
+This installs Nelix from the project's own
+[tap](https://github.com/Ampoule-Kit/homebrew-tap), which is a list of packages outside
+Homebrew itself. It also sets up completion of `nlx` options for Bash, Zsh and Fish. On
+Linux it needs the same glibc as the [install script](#install-script).
+
+If you installed Nelix another way before, [remove that copy first](#update).
+
+To install it by its short name, `nelix`, add the tap first. Homebrew asks you to
+trust a tap that isn't its own:
+
+```sh
+brew tap ampoule-kit/tap
+brew trust ampoule-kit/tap
+brew install nelix
+```
+
+In a `Brewfile`:
+
+```ruby
+tap "ampoule-kit/tap", trusted: true
+brew "ampoule-kit/tap/nelix"
+```
+
+To uninstall Nelix:
+
+```sh
+brew uninstall nelix
+```
 
 ## Update
 
