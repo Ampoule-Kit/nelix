@@ -1,5 +1,5 @@
 ;; Maps AST nodes (left) to highlighting classes (right)
-;; See https://github.com/MorneVenter/nelix/blob/master/book/src/themes.md#scopes
+;; See https://github.com/Ampoule-Kit/nelix/blob/master/book/src/themes.md#scopes
 ;; for the supported scopes.
 ;; Don't forget to run the command `nlx --grammar fetch` to fetch the grammars,
 ;; and `nlx --grammar build` to build any out-of-date grammars.

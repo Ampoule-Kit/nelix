@@ -8,7 +8,7 @@
 | Other Linux systems | The [install script](#install-script) or the [AppImage](#appimage) |
 
 The install script and all packages come from the
-[releases page](https://github.com/MorneVenter/nelix/releases) on GitHub. That is the
+[releases page](https://github.com/Ampoule-Kit/nelix/releases) on GitHub. That is the
 only place where the Nelix project publishes them.
 
 When it is installed, [check that it works](#check-that-it-works).
@@ -20,7 +20,7 @@ This installs the latest release, only for you. Run it again to [update](#update
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://github.com/MorneVenter/nelix/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.sh | sh
 ```
 
 It puts Nelix in `~/.local/lib/nelix` and the command in `~/.local/bin/nlx`. To
@@ -30,7 +30,7 @@ uninstall Nelix, delete both. On Linux it needs glibc 2.35 or newer, which Ubunt
 On Windows, in PowerShell:
 
 ```powershell
-irm https://github.com/MorneVenter/nelix/releases/latest/download/install.ps1 | iex
+irm https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.ps1 | iex
 ```
 
 It puts Nelix in `%LocalAppData%\Programs\nelix` and adds that folder to your `PATH`.
@@ -43,7 +43,7 @@ Nelix doesn't update itself. Update it the way you installed it:
 - **Install script:** run the same command again. It replaces Nelix with the latest
   release. On Windows, close Nelix first.
 - **Debian package, AppImage or archive:** download the new one from the
-  [releases page](https://github.com/MorneVenter/nelix/releases), and install it in the
+  [releases page](https://github.com/Ampoule-Kit/nelix/releases), and install it in the
   same way. Delete the folder of an old archive before you unpack the new one there.
 
 Your settings stay as they are, because they are in
@@ -56,7 +56,7 @@ Otherwise it may start instead of the new one.
 ## Debian package
 
 Download the `.deb` file for your processor from the
-[releases page](https://github.com/MorneVenter/nelix/releases), then install it:
+[releases page](https://github.com/Ampoule-Kit/nelix/releases), then install it:
 
 ```sh
 sudo apt install ./nelix-*.deb
@@ -68,7 +68,7 @@ It needs Debian 12, Ubuntu 22.04 or newer. For an older system,
 ## AppImage
 
 Download the AppImage for your processor from the
-[releases page](https://github.com/MorneVenter/nelix/releases). Allow it to run,
+[releases page](https://github.com/Ampoule-Kit/nelix/releases). Allow it to run,
 and put it in a folder that is in your `PATH` under the name `nlx`:
 
 ```sh
@@ -79,7 +79,7 @@ mv nelix-*.AppImage ~/.local/bin/nlx
 
 ## Archives
 
-The [releases page](https://github.com/MorneVenter/nelix/releases) has an archive
+The [releases page](https://github.com/Ampoule-Kit/nelix/releases) has an archive
 for Linux, macOS and Windows, each for x86-64 and Arm.
 
 1. Unpack it where you want to keep it. Leave the `runtime` folder beside `nlx`,
@@ -124,7 +124,7 @@ With the [GitHub CLI](https://cli.github.com/) you can also check that a file wa
 built by the Nelix repository and nobody else:
 
 ```sh
-gh attestation verify <file> --repo MorneVenter/nelix
+gh attestation verify <file> --repo Ampoule-Kit/nelix
 ```
 
 ## Check that it works

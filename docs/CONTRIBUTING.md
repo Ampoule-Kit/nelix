@@ -9,7 +9,7 @@ that we can agree on the approach. [What we aim for](vision.md) explains how we 
 You need Git, a C compiler and [Rust](https://rustup.rs). Then run:
 
 ```sh
-git clone https://github.com/MorneVenter/nelix
+git clone https://github.com/Ampoule-Kit/nelix
 cd nelix
 cargo run -- README.md
 ```
@@ -64,7 +64,7 @@ many open files", run `ulimit -n 10240` first.
 ## Documentation
 
 The [book](../book/src/SUMMARY.md) becomes the
-[documentation site](https://morneventer.github.io/nelix/). Read [how we
+[documentation site](https://ampoule-kit.github.io/nelix/). Read [how we
 write](writing.md) before you change it. It is short.
 
 To see your changes, install [mdBook](https://rust-lang.github.io/mdBook/) with
@@ -78,7 +78,7 @@ Don't edit the files in `book/src/generated`. `cargo xtask docgen` makes them fr
 code: the lists of keys, commands, settings, languages and options.
 
 The site shows the documentation of the latest release. The development version, from
-`master`, is at [/master](https://morneventer.github.io/nelix/master/).
+`master`, is at [/master](https://ampoule-kit.github.io/nelix/master/).
 
 CI also checks links and spelling:
 

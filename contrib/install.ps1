@@ -1,6 +1,6 @@
 # Installs Nelix for the current user on Windows, or updates it:
 #
-#   irm https://github.com/MorneVenter/nelix/releases/latest/download/install.ps1 | iex
+#   irm https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.ps1 | iex
 #
 # It puts Nelix in %LocalAppData%\Programs\nelix and adds that folder to the user's PATH. Remove
 # both to uninstall.
@@ -16,7 +16,7 @@
     # The release workflow fills this in.
     $version = '@VERSION@'
     $url = $env:NELIX_DOWNLOAD_URL
-    if (-not $url) { $url = "https://github.com/MorneVenter/nelix/releases/download/$version" }
+    if (-not $url) { $url = "https://github.com/Ampoule-Kit/nelix/releases/download/$version" }
 
     $programs = Join-Path $env:LOCALAPPDATA 'Programs'
     $app = Join-Path $programs 'nelix'

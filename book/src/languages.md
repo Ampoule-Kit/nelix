@@ -7,7 +7,7 @@ for options that the settings menu doesn't have.
 
 ## Where it is
 
-1. Nelix has a [built-in one](https://github.com/MorneVenter/nelix/blob/master/languages.toml)
+1. Nelix has a [built-in one](https://github.com/Ampoule-Kit/nelix/blob/master/languages.toml)
    with every language it knows.
 2. Yours is in the [config directory](./configuration.md#config-files), such as
    `~/.config/nelix/languages.toml`.

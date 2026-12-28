@@ -4,7 +4,7 @@ Pushing a version tag to GitHub releases Nelix. The
 [release workflow](../.github/workflows/release.yml) builds it for every platform,
 tests it, installs and starts every package, and then waits for one approval. After
 that it publishes everything on
-[GitHub Releases](https://github.com/MorneVenter/nelix/releases): archives, Debian
+[GitHub Releases](https://github.com/Ampoule-Kit/nelix/releases): archives, Debian
 packages and AppImages, the source with all grammars, the install scripts, and checksums.
 
 That is the only place where we publish. People install and update Nelix with an install
@@ -36,7 +36,7 @@ tags" and add the tag rule `[0-9]*`.
 
 A dry run does everything except publish. It runs every Wednesday, and for pull
 requests that change how Nelix is packaged. To start one yourself, open
-[Release](https://github.com/MorneVenter/nelix/actions/workflows/release.yml) in the
+[Release](https://github.com/Ampoule-Kit/nelix/actions/workflows/release.yml) in the
 Actions tab and choose "Run workflow".
 
 The packages of a dry run are at the bottom of its page, under Artifacts. Use them to
@@ -57,7 +57,7 @@ form. `Cargo.toml` needs three numbers without leading zeros: `27.5.0` and `27.5
      to update `Cargo.lock`.
    - In `CHANGELOG.md`, give the version its date: `# 27.05 (2027-05-28)`. The text
      below that heading becomes the release notes. Compare it with the
-     [changes since the last release](https://github.com/MorneVenter/nelix/compare).
+     [changes since the last release](https://github.com/Ampoule-Kit/nelix/compare).
      Leave out what users don't notice, such as refactoring and CI.
    - In `contrib/Nelix.appdata.xml`, add the version with the same date at the top of
      `<releases>`:
@@ -80,8 +80,8 @@ form. `Cargo.toml` needs three numbers without leading zeros: `27.5.0` and `27.5
 4. After about an hour, GitHub asks you to approve the release. Open the run, look at
    the results, and choose "Review deployments" to approve or reject it.
 5. When the run is done, check the
-   [release page](https://github.com/MorneVenter/nelix/releases). A few minutes
-   later, the [documentation site](https://morneventer.github.io/nelix/) shows the new
+   [release page](https://github.com/Ampoule-Kit/nelix/releases). A few minutes
+   later, the [documentation site](https://ampoule-kit.github.io/nelix/) shows the new
    version.
 
 ## If something fails
@@ -115,11 +115,11 @@ it first:
    which the install scripts then use. The tag stays:
 
    ```sh
-   gh release delete 27.05 --repo MorneVenter/nelix
+   gh release delete 27.05 --repo Ampoule-Kit/nelix
    ```
 
 2. **Documentation.** Run
-   [Docs deploy](https://github.com/MorneVenter/nelix/actions/workflows/docs-deploy.yml)
+   [Docs deploy](https://github.com/Ampoule-Kit/nelix/actions/workflows/docs-deploy.yml)
    in the Actions tab, so that the site goes back to the release before it.
 3. Say in `CHANGELOG.md`, below the heading of that version, that it was withdrawn and
    why. Then release the fix as `27.05.1`.
@@ -132,5 +132,5 @@ The record proves that this repository's release workflow built the file:
 
 ```sh
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify nelix-27.05-x86_64-linux.tar.xz --repo MorneVenter/nelix
+gh attestation verify nelix-27.05-x86_64-linux.tar.xz --repo Ampoule-Kit/nelix
 ```

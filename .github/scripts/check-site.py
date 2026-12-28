@@ -22,8 +22,8 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE = ROOT / "book/book"
-REPOSITORY = "https://github.com/MorneVenter/nelix/"
-PUBLISHED = "https://morneventer.github.io/nelix/"
+REPOSITORY = "https://github.com/Ampoule-Kit/nelix/"
+PUBLISHED = "https://ampoule-kit.github.io/nelix/"
 # Pages that only exist after the first release or for someone who is signed in.
 NOT_CHECKED = (REPOSITORY + "releases", "http://localhost", "https://github.com/settings/")
 

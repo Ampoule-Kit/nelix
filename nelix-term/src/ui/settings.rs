@@ -42,7 +42,7 @@ use crate::{
 
 pub const ID: &str = "settings";
 
-const LANGUAGES_BOOK: &str = "https://morneventer.github.io/nelix/guides/adding_languages.html";
+const LANGUAGES_BOOK: &str = "https://ampoule-kit.github.io/nelix/guides/adding_languages.html";
 
 pub struct Settings {
     page: Page,

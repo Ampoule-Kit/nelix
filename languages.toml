@@ -1,5 +1,5 @@
 # Language support configuration.
-# See the languages documentation: https://github.com/MorneVenter/nelix/blob/master/book/src/languages.md
+# See the languages documentation: https://github.com/Ampoule-Kit/nelix/blob/master/book/src/languages.md
 
 use-grammars = { except = [ "wren", "gemini" ] }
 

@@ -1,10 +1,10 @@
 ; Concerto Language - Indent Queries (Nelix)
 ; ============================================
-; Nelix-specific indentation rules. For use in MorneVenter/nelix at
+; Nelix-specific indentation rules. For use in Ampoule-Kit/nelix at
 ; runtime/queries/concerto/indents.scm
 ;
 ; Nelix uses @indent and @outdent captures, same as tree-sitter convention.
-; See: https://github.com/MorneVenter/nelix/blob/master/book/src/guides/indent.md
+; See: https://github.com/Ampoule-Kit/nelix/blob/master/book/src/guides/indent.md
 
 ; Indent inside declaration bodies and decorator argument lists
 [

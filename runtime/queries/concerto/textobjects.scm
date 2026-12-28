@@ -1,10 +1,10 @@
 ; Concerto Language - Text Object Queries (Nelix)
 ; =================================================
-; Nelix-specific text objects. For use in MorneVenter/nelix at
+; Nelix-specific text objects. For use in Ampoule-Kit/nelix at
 ; runtime/queries/concerto/textobjects.scm
 ;
 ; Nelix uses @<object>.around / @<object>.inside suffixes.
-; See: https://github.com/MorneVenter/nelix/blob/master/book/src/guides/textobject.md
+; See: https://github.com/Ampoule-Kit/nelix/blob/master/book/src/guides/textobject.md
 
 ; ---------------------------------------------------------------------------
 ; Classes / declarations

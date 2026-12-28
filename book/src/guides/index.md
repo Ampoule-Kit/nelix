@@ -5,18 +5,18 @@ it.
 
 ## Without writing code
 
-- **[Report a bug](https://github.com/MorneVenter/nelix/issues).** Say what you did, what
+- **[Report a bug](https://github.com/Ampoule-Kit/nelix/issues).** Say what you did, what
   you expected and what happened. Add the version from `nlx --version`. If you can,
   add the end of the log, which `:log-open` opens. Look through it first: it can
   contain names and paths from your projects.
 - **Improve this documentation.** The pencil at the top of each page opens it on
   GitHub, where you can change it and send the change. Read [how we
-  write](https://github.com/MorneVenter/nelix/blob/master/docs/writing.md) first. It is
+  write](https://github.com/Ampoule-Kit/nelix/blob/master/docs/writing.md) first. It is
   short.
 - **Say what is missing.** The
-  [roadmap](https://github.com/MorneVenter/nelix/blob/master/ROADMAP.md) has what is
+  [roadmap](https://github.com/Ampoule-Kit/nelix/blob/master/ROADMAP.md) has what is
   planned, and [what we aim
-  for](https://github.com/MorneVenter/nelix/blob/master/docs/vision.md) what isn't.
+  for](https://github.com/Ampoule-Kit/nelix/blob/master/docs/vision.md) what isn't.
 
 ## Without knowing Rust
 
@@ -29,8 +29,8 @@ it.
 ## In the code
 
 Read the [contributing
-guide](https://github.com/MorneVenter/nelix/blob/master/docs/CONTRIBUTING.md) and the
+guide](https://github.com/Ampoule-Kit/nelix/blob/master/docs/CONTRIBUTING.md) and the
 [overview of the
-code](https://github.com/MorneVenter/nelix/blob/master/docs/architecture.md). For
+code](https://github.com/Ampoule-Kit/nelix/blob/master/docs/architecture.md). For
 anything that isn't on the roadmap, open an issue before you start, so that you don't
 do work that won't be used.

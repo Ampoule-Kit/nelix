@@ -24,7 +24,7 @@ jobs:
   build:
     name: Build
     # Forks don't need to know when a site is down.
-    if: github.event_name != 'schedule' || github.repository == 'MorneVenter/nelix'
+    if: github.event_name != 'schedule' || github.repository == 'Ampoule-Kit/nelix'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

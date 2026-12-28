@@ -112,6 +112,6 @@ rainbow = ["#fb4934", "#fabd2f", "#8ec07c", { fg = "#83a598", modifiers = ["bold
 ### Share it
 
 To see how others did it, look at the [default
-theme](https://github.com/MorneVenter/nelix/blob/master/theme.toml) and the [bundled
-ones](https://github.com/MorneVenter/nelix/tree/master/runtime/themes/third-party).
+theme](https://github.com/Ampoule-Kit/nelix/blob/master/theme.toml) and the [bundled
+ones](https://github.com/Ampoule-Kit/nelix/tree/master/runtime/themes/third-party).
 Good themes are welcome in Nelix: see [how to help](./guides/index.md).

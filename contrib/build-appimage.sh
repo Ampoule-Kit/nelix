@@ -40,7 +40,7 @@ chmod +x "$work/linuxdeploy"
 # Run without FUSE, which CI runners and containers don't have.
 export APPIMAGE_EXTRACT_AND_RUN=1
 export LDAI_OUTPUT=$output
-export LDAI_UPDATE_INFORMATION="gh-releases-zsync|MorneVenter|nelix|latest|nelix-*-$arch-linux.AppImage.zsync"
+export LDAI_UPDATE_INFORMATION="gh-releases-zsync|Ampoule-Kit|nelix|latest|nelix-*-$arch-linux.AppImage.zsync"
 # The .zsync file is written to the current directory.
 cd "$(dirname "$output")"
 "$work/linuxdeploy" --appdir "$app" \
