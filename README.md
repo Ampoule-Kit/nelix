@@ -29,15 +29,22 @@ On Linux and macOS:
 curl -fsSL https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.sh | sh
 ```
 
+Or with [Homebrew](https://brew.sh/), on macOS or Linux:
+
+```sh
+brew install ampoule-kit/tap/nelix
+```
+
 On Windows, in PowerShell:
 
 ```powershell
 irm https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.ps1 | iex
 ```
 
-Run the same command again to update. You can also download Nelix from the
+To update, run the install script again, or `brew upgrade nelix`. You can
+also download Nelix from the
 [releases page](https://github.com/Ampoule-Kit/nelix/releases). The
-[install guide](https://ampoule-kit.github.io/nelix/install.html) explains both.
+[install guide](https://ampoule-kit.github.io/nelix/install.html) explains each way.
 
 Then run `nlx --tutor`. It teaches the basics in half an hour. If something goes wrong,
 please [report it](https://github.com/Ampoule-Kit/nelix/issues).
