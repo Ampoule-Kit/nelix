@@ -20,6 +20,12 @@ Updated languages and queries:
 Packaging:
 -->
 
+# 27.02 (unreleased)
+
+Packaging:
+
+- [Install Nelix with Homebrew](https://ampoule-kit.github.io/nelix/install.html#homebrew) on macOS and Linux: `brew install ampoule-kit/tap/nelix`
+
 # 27.01 (2026-12-27)
 
 The first official release of Nelix, for January 2027. The beta, 26.12, came before it.

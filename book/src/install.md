@@ -2,14 +2,14 @@
 
 | System | Use |
 | --- | --- |
-| macOS | The [install script](#install-script) |
+| macOS | The [install script](#install-script) or [Homebrew](#homebrew) |
 | Windows | The [install script](#install-script) |
 | Debian, Ubuntu, Mint | The [install script](#install-script) or the [Debian package](#debian-package) |
-| Other Linux systems | The [install script](#install-script) or the [AppImage](#appimage) |
+| Other Linux systems | The [install script](#install-script), [Homebrew](#homebrew) or the [AppImage](#appimage) |
 
 The install script and all packages come from the
-[releases page](https://github.com/Ampoule-Kit/nelix/releases) on GitHub. That is the
-only place where the Nelix project publishes them.
+[releases page](https://github.com/Ampoule-Kit/nelix/releases) on GitHub. Homebrew
+downloads Nelix from there too.
 
 When it is installed, [check that it works](#check-that-it-works).
 
@@ -36,12 +36,27 @@ irm https://github.com/Ampoule-Kit/nelix/releases/latest/download/install.ps1 | 
 It puts Nelix in `%LocalAppData%\Programs\nelix` and adds that folder to your `PATH`.
 To uninstall Nelix, delete the folder and remove it from your `PATH`.
 
+## Homebrew
+
+With [Homebrew](https://brew.sh/) on macOS or Linux:
+
+```sh
+brew install ampoule-kit/tap/nelix
+```
+
+It comes from the Nelix project's own
+[tap](https://github.com/Ampoule-Kit/homebrew-tap), not from Homebrew itself. On Linux it
+needs the same glibc as the install script. To uninstall Nelix, run
+`brew uninstall nelix`.
+
 ## Update
 
 Nelix doesn't update itself. Update it the way you installed it:
 
 - **Install script:** run the same command again. It replaces Nelix with the latest
   release. On Windows, close Nelix first.
+- **Homebrew:** run `brew update`, then `brew upgrade nelix`. A new release can take a few
+  hours to arrive there.
 - **Debian package, AppImage or archive:** download the new one from the
   [releases page](https://github.com/Ampoule-Kit/nelix/releases), and install it in the
   same way. Delete the folder of an old archive before you unpack the new one there.
@@ -50,8 +65,8 @@ Your settings stay as they are, because they are in
 [another folder](./configuration.md#config-files). `nlx --version` shows which version you
 have.
 
-To change from a package or an archive to the install script, remove the old one first.
-Otherwise it may start instead of the new one.
+To change to another way of installing, remove the old one first. Otherwise it may start
+instead of the new one.
 
 ## Debian package
 
@@ -92,8 +107,8 @@ says what to do.
 ## If macOS or Windows warns you
 
 Nelix isn't signed with a paid Apple or Microsoft certificate, so both systems warn
-about files that a browser downloaded. The install script avoids this. Otherwise, first
-[check the download](#check-a-download), then allow it.
+about files that a browser downloaded. The install script and Homebrew avoid this.
+Otherwise, first [check the download](#check-a-download), then allow it.
 
 **On macOS**, the message says that `nlx` can't be opened or that Apple couldn't
 check it. Remove the mark that the browser put on the folder:

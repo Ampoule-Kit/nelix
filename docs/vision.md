@@ -39,4 +39,4 @@ These aren't planned:
 - A plugin system or scripting language
 - A graphical version outside the terminal
 - Installing language toolchains such as Rust, Go or Java
-- Publishing to package managers such as Homebrew or winget
+- Publishing to package managers, other than our own Homebrew tap

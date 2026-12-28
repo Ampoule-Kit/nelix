@@ -7,13 +7,18 @@ that it publishes everything on
 [GitHub Releases](https://github.com/Ampoule-Kit/nelix/releases): archives, Debian
 packages and AppImages, the source with all grammars, the install scripts, and checksums.
 
-That is the only place where we publish. People install and update Nelix with an install
-script, or with a file from the release page. We don't publish to package managers.
+That is the only place where we publish files. People install and update Nelix with an
+install script, with Homebrew, or with a file from the release page.
 
 The scripts are `contrib/install.sh` for Linux and macOS and `contrib/install.ps1` for
 Windows. The one in a release always installs that release, and the address in the
 [install guide](../book/src/install.md) always leads to the one of the latest release.
 Running it again updates Nelix, so every release has to keep these file names.
+
+Homebrew installs Nelix from [our own tap](https://github.com/Ampoule-Kit/homebrew-tap).
+The tap looks for a new release every hour, tests it and updates itself, so a release needs
+no extra step. It reads the names of the archives and `SHA256SUMS`, so keep those too. We
+don't publish to other package managers.
 
 - [Set up once](#set-up-once)
 - [Try a release first](#try-a-release-first)
@@ -121,7 +126,10 @@ it first:
 2. **Documentation.** Run
    [Docs deploy](https://github.com/Ampoule-Kit/nelix/actions/workflows/docs-deploy.yml)
    in the Actions tab, so that the site goes back to the release before it.
-3. Say in `CHANGELOG.md`, below the heading of that version, that it was withdrawn and
+3. **Homebrew.** The tap goes back to the release before it by itself. To do that at once,
+   run [Update](https://github.com/Ampoule-Kit/homebrew-tap/actions/workflows/update.yml)
+   in its Actions tab.
+4. Say in `CHANGELOG.md`, below the heading of that version, that it was withdrawn and
    why. Then release the fix as `27.05.1`.
 
 ## Check a download
