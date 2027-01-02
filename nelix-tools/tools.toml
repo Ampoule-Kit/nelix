@@ -422,6 +422,24 @@ macos-aarch64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/
 windows-x86_64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/download/{version}/gdscript-formatter-{version}-windows-x86_64.exe.zip", run = "gdscript-formatter-{version}-windows-x86_64.exe" , sha256 = "f4012ceb0ece52af7e0f617ceb267fee386512b51b0808f12743667b01ad7626", size = 900839 }
 windows-aarch64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/download/{version}/gdscript-formatter-{version}-windows-aarch64.exe.zip", run = "gdscript-formatter-{version}-windows-aarch64.exe" , sha256 = "02858a0cee92616b1b23ecf1ca977e6c9443f70df2e3bd5c11634d33fd55db19", size = 814376 }
 
+[[tool]]
+name = "tombi"
+about = "Language server and formatter for TOML"
+version = "1.12.11"
+license = "MIT"
+homepage = "https://tombi-toml.github.io/tombi"
+
+[tool.commands]
+tombi = { run = "tombi" }
+
+[tool.downloads]
+linux-x86_64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v{version}/tombi-cli-{version}-x86_64-unknown-linux-musl.tar.gz" , sha256 = "526c5f97d356a40d0d242b9c8c967065918f8a9d62a2a88285ca68052a51a2a3", size = 9577547 }
+linux-aarch64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v{version}/tombi-cli-{version}-aarch64-unknown-linux-musl.tar.gz" , sha256 = "2fa68baebde8f731a87d0e897cb8fc305945674855adb41275a6f42c190ef639", size = 8834539 }
+macos-x86_64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v{version}/tombi-cli-{version}-x86_64-apple-darwin.tar.gz" , sha256 = "97cf0940c801c399e3419bae54c405037dac15c3d58f324e12c3796965fda986", size = 9170597 }
+macos-aarch64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v{version}/tombi-cli-{version}-aarch64-apple-darwin.tar.gz" , sha256 = "c18679afac44e373d49ba75b9d1cff0878f4b615866809ca9441a4314d59b654", size = 8611481 }
+windows-x86_64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v{version}/tombi-cli-{version}-x86_64-pc-windows-msvc.zip" , sha256 = "4b8efb030559909f8026e9b49877be899492ca8b067c9657e7470edb08dbbb4b", size = 11776368 }
+windows-aarch64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v{version}/tombi-cli-{version}-aarch64-pc-windows-msvc.zip" , sha256 = "c2669dc063ee376e8e9c13116bb0dc137a53cabe62e979092dbe51927ce889a4", size = 10889161 }
+
 [[language]]
 name = "Rust"
 ids = ["rust"]
@@ -536,3 +554,8 @@ name = "GDScript"
 ids = ["gdscript"]
 servers = [{ server = "godot-headless", tool = "godot", name = "Godot", help = "Runs without a window" }]
 formatters = [{ name = "GDScript Formatter", tool = "gdscript-formatter", command = "gdscript-formatter" }]
+
+[[language]]
+name = "TOML"
+ids = ["toml", "jjconfig", "miseconfig", "cross-config", "git-cliff-config"]
+servers = [{ server = "tombi", tool = "tombi" }]

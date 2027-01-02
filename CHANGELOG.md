@@ -25,6 +25,7 @@ Packaging:
 Features:
 
 - [GDScript](https://ampoule-kit.github.io/nelix/language-setup.html#gdscript) is one of the languages that Nelix sets up for you. It downloads Godot and runs it without a window, and ends it when you quit. To use a Godot editor that is open, as before, set `language-servers = ["godot"]` for `gdscript`
+- [TOML](https://ampoule-kit.github.io/nelix/language-setup.html#toml) is one of the languages that Nelix sets up for you, with Tombi. If you have both Tombi and Taplo, Tombi now comes first
 - `port-arg` in `languages.toml` starts [language servers that listen on a port](https://ampoule-kit.github.io/nelix/languages.html#language-servers)
 
 Packaging:

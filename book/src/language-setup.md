@@ -46,6 +46,19 @@ name = "gdscript"
 language-servers = ["godot"]
 ```
 
+### TOML
+
+Tombi knows the format of common files such as `Cargo.toml` and `pyproject.toml`, which it
+downloads from [Schema Store](https://www.schemastore.org). When you format one of these,
+it also sorts the tables and keys in it. To keep your own order, put a `tombi.toml` in the
+project:
+
+```text
+[schema.format.rules]
+array-values-order.enabled = false
+table-keys-order.enabled = false
+```
+
 ## Installed tools
 
 Nelix downloads a tool only after you turn on a language or accept an update. Each
