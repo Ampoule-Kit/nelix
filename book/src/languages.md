@@ -166,6 +166,7 @@ timeout = 60
 | `config` | Its options. Under `format` you can give options for formatting |
 | `timeout` | Seconds to wait for an answer. 20 if not set |
 | `required-root-patterns` | Start only if one of these files is in the [root of the project](#the-root-of-a-project), such as `["deno.json"]` |
+| `port-arg` | For a server that listens on a port, the argument with the port. `{}` is replaced by a free one. Nelix waits until the server listens, and ends it together with the editor |
 
 ### Features of language servers
 

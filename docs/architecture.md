@@ -229,6 +229,10 @@ the connection to one server, and the `Registry` has all of them. What the answe
 mean for the editor is decided in `nelix-term/src/commands/lsp.rs` and in the
 handlers.
 
+Most servers use their input and output, and stop when that is closed. One with a
+`port-arg` listens on a port, as Godot does, and wouldn't notice. `nelix_stdx::process`
+ties it to the editor with a `Tether`, so that the system ends it even if Nelix is killed.
+
 ## Term
 
 The `main` function sets up a new `Application` that runs the event loop.

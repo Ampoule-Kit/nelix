@@ -21,16 +21,26 @@
 //!
 //! It adds a line to `<release file>.opened` for each file that is opened: its process, version and
 //! URI.
+//!
+//! With `--port <port>` after that, it listens there instead of using its input and output. It writes
+//! the port to `<release file>.port`, and runs until it is killed, as Godot does. `slow-start` then
+//! means that it doesn't listen before the release file exists.
 
 use std::{
     fs::File,
-    io::{self, BufRead, Write},
+    io::{self, BufRead, BufReader, Write},
+    net::{Ipv4Addr, TcpListener, TcpStream},
     path::{Path, PathBuf},
-    process, thread,
+    process,
+    sync::{Mutex, OnceLock},
+    thread,
     time::Duration,
 };
 
 use serde_json::{Value, json};
+
+/// Where messages go, if not to the output.
+static CONNECTION: OnceLock<Mutex<TcpStream>> = OnceLock::new();
 
 fn main() -> io::Result<()> {
     let mut args = std::env::args().skip(1);
@@ -40,12 +50,26 @@ fn main() -> io::Result<()> {
     let mut completions = 0;
     let mut watching = false;
     let mut shows_markdown = false;
-    let mut stdin = io::stdin().lock();
-    while let Some(message) = read(&mut stdin)? {
+    let port = (args.next().as_deref() == Some("--port")).then(|| args.next().expect("the port"));
+    let listens = port.is_some();
+    let mut input: Box<dyn BufRead> = if let Some(port) = port {
+        std::fs::write(release.with_extension("port"), &port)?;
+        if reply == "slow-start" {
+            wait_for(&release);
+        }
+        let port = port.parse::<u16>().map_err(io::Error::other)?;
+        let (connection, _) = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?.accept()?;
+        let input = BufReader::new(connection.try_clone()?);
+        CONNECTION.set(Mutex::new(connection)).unwrap();
+        Box::new(input)
+    } else {
+        Box::new(io::stdin().lock())
+    };
+    while let Some(message) = read(&mut input)? {
         let (Some(method), id) = (message["method"].as_str(), &message["id"]) else {
             continue;
         };
-        if method == "exit" {
+        if method == "exit" && !listens {
             break;
         }
         if method == "textDocument/didOpen" {
@@ -184,6 +208,11 @@ fn main() -> io::Result<()> {
             send(answer)
         });
     }
+    if listens {
+        loop {
+            thread::park();
+        }
+    }
     Ok(())
 }
 
@@ -270,7 +299,11 @@ fn read(input: &mut impl BufRead) -> io::Result<Option<Value>> {
 fn send(mut message: Value) -> io::Result<()> {
     message["jsonrpc"] = json!("2.0");
     let body = message.to_string();
+    let message = format!("Content-Length: {}\r\n\r\n{body}", body.len());
+    if let Some(connection) = CONNECTION.get() {
+        return connection.lock().unwrap().write_all(message.as_bytes());
+    }
     let mut output = io::stdout().lock();
-    write!(output, "Content-Length: {}\r\n\r\n{body}", body.len())?;
+    output.write_all(message.as_bytes())?;
     output.flush()
 }

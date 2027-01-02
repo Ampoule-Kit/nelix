@@ -3,8 +3,10 @@ use crate::{
     file_operations::FileOperationsInterest,
     find_lsp_workspace, jsonrpc,
     lines::Lines,
+    port,
     transport::{Payload, Transport},
 };
+use anyhow::Context as _;
 use log::info;
 
 use crate::lsp::{
@@ -17,7 +19,10 @@ use nelix_core::{
     syntax::config::{LanguageConfiguration, LanguageServerFeature},
 };
 use nelix_loader::VERSION_AND_GIT_HASH;
-use nelix_stdx::path;
+use nelix_stdx::{
+    path,
+    process::{Tether, tethered},
+};
 use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::Value;
@@ -32,7 +37,7 @@ use std::{
 use std::{future::Future, sync::OnceLock};
 use std::{path::Path, process::Stdio};
 use tokio::{
-    io::{BufReader, BufWriter},
+    io::{AsyncRead, AsyncWrite, BufReader, BufWriter},
     process::{Child, Command},
     sync::{
         Notify, OnceCell,
@@ -56,6 +61,8 @@ fn workspace_for_uri(uri: lsp::Url) -> WorkspaceFolder {
 pub struct Client {
     id: LanguageServerId,
     name: String,
+    /// Ends a server that listens on a port. Comes before the process, see [`Tether`].
+    tether: Option<Tether>,
     _process: Child,
     server_tx: UnboundedSender<Payload>,
     request_counter: AtomicU64,
@@ -69,6 +76,8 @@ pub struct Client {
     syncs_documents: AtomicBool,
     /// Notified by the transport once `exit` has been flushed to the server's stdin.
     shutdown_flushed: Arc<Notify>,
+    /// Notified once a server that listens on a port can be used, or has ended.
+    connected: Option<Arc<Notify>>,
     /// workspace folders added while the server is still initializing
     req_timeout: u64,
 }
@@ -197,6 +206,7 @@ impl Client {
         id: LanguageServerId,
         name: String,
         req_timeout: u64,
+        port_arg: Option<&str>,
     ) -> Result<(
         Self,
         UnboundedReceiver<(LanguageServerId, Call)>,
@@ -206,13 +216,21 @@ impl Client {
         // Resolve path to the binary
         let cmd = nelix_loader::tools::which(cmd)?;
 
-        let mut command = Command::new(cmd);
+        let port = port_arg.map(|_| port::find_free()).transpose()?;
+        let mut command = if let (Some(port), Some(port_arg)) = (port, port_arg) {
+            let port_arg = port_arg.replace("{}", &port.to_string());
+            let args = args.iter().map(String::as_str).chain(port_arg.split(' '));
+            Command::from(tethered(&cmd, args))
+        } else {
+            let mut command = Command::new(cmd);
+            command.args(args);
+            command
+        };
         if let Some(path) = nelix_loader::tools::search_path() {
             command.env("PATH", path);
         }
         let process = command
             .envs(server_environment)
-            .args(args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -223,9 +241,35 @@ impl Client {
 
         let mut process = process?;
 
-        let writer = BufWriter::new(process.stdin.take().expect("Failed to open stdin"));
-        let reader = BufReader::new(process.stdout.take().expect("Failed to open stdout"));
+        let stdin = process.stdin.take().expect("Failed to open stdin");
+        let stdout = process.stdout.take().expect("Failed to open stdout");
         let stderr = BufReader::new(process.stderr.take().expect("Failed to open stderr"));
+
+        type Reader = Box<dyn AsyncRead + Unpin + Send>;
+        type Writer = Box<dyn AsyncWrite + Unpin + Send>;
+        let (reader, writer, tether, connected): (Reader, Writer, _, _) = if let Some(port) = port {
+            let tether = Tether::attach(process.id().context("the server has no process ID")?)?;
+            let (ours, theirs) = tokio::io::duplex(64 * 1024);
+            let (reader, writer) = tokio::io::split(ours);
+            let connected = Arc::new(Notify::new());
+            tokio::spawn(port::connect(
+                port,
+                theirs,
+                stdin,
+                stdout,
+                connected.clone(),
+            ));
+            (
+                Box::new(reader),
+                Box::new(writer),
+                Some(tether),
+                Some(connected),
+            )
+        } else {
+            (Box::new(stdout), Box::new(stdin), None, None)
+        };
+        let reader = BufReader::new(reader);
+        let writer = BufWriter::new(writer);
 
         let (server_rx, server_tx, initialize_notify, shutdown_flushed) =
             Transport::start(reader, writer, stderr, id, name.clone());
@@ -238,6 +282,7 @@ impl Client {
         let client = Self {
             id,
             name,
+            tether,
             _process: process,
             server_tx,
             request_counter: AtomicU64::new(0),
@@ -250,6 +295,7 @@ impl Client {
             workspace_folders: Mutex::new(workspace_folders),
             syncs_documents: AtomicBool::new(false),
             shutdown_flushed,
+            connected,
         };
 
         Ok((client, server_rx, initialize_notify))
@@ -832,6 +878,18 @@ impl Client {
             value: request,
         });
         self.exit();
+        // These ignore `exit`, and may not even be listening yet.
+        if let Some(tether) = &self.tether {
+            tether.kill();
+        }
+    }
+
+    /// Resolves once messages can be sent. Without this, `initialize` would time out while a server
+    /// that listens on a port loads a large project.
+    pub(crate) async fn wait_until_connected(&self) {
+        if let Some(connected) = &self.connected {
+            connected.notified().await;
+        }
     }
 
     /// Resolves once the `exit` notification has been written to the server's stdin

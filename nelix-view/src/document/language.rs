@@ -117,6 +117,11 @@ impl Document {
         })
     }
 
+    /// The names of the servers that run for this document, also the ones that are still starting.
+    pub fn started_language_servers(&self) -> impl Iterator<Item = &str> {
+        self.language_servers.values().map(|client| client.name())
+    }
+
     pub fn remove_language_server_by_name(&mut self, name: &str) -> Option<Arc<Client>> {
         self.language_servers.remove(name)
     }

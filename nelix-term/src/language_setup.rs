@@ -334,7 +334,7 @@ fn stop_unused_servers(editor: &mut Editor, language: &Language) {
         let is_of_language = document
             .language_id()
             .is_some_and(|id| language.ids.iter().any(|other| other == id));
-        let names = document.language_servers().map(|ls| ls.name().to_owned());
+        let names = document.started_language_servers().map(str::to_owned);
         if is_of_language {
             unused.extend(names);
         } else {
