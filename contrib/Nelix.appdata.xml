@@ -37,6 +37,7 @@
   <url type="bugtracker">https://github.com/Ampoule-Kit/nelix/issues</url>
 
   <releases>
+    <release version="27.01.1" date="2027-01-02"/>
     <release version="27.01" date="2026-12-27"/>
     <release version="26.12" date="2026-12-26"/>
   </releases>

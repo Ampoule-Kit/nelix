@@ -20,7 +20,7 @@ Updated languages and queries:
 Packaging:
 -->
 
-# 27.02 (unreleased)
+# 27.01.1 (2027-01-02)
 
 Features:
 
