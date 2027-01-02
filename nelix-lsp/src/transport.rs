@@ -504,7 +504,7 @@ impl Transport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio::io::{BufReader, BufWriter};
+    use tokio::io::BufReader;
 
     #[tokio::test]
     async fn skips_messages_that_are_not_json_rpc() {
@@ -525,6 +525,7 @@ mod tests {
     #[tokio::test]
     async fn shutdown_during_startup_is_flushed() {
         use std::{process::Stdio, time::Duration};
+        use tokio::io::BufWriter;
 
         let mut server = tokio::process::Command::new("cat")
             .stdin(Stdio::piped())
