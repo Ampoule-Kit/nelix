@@ -22,6 +22,11 @@ Packaging:
 
 # 27.02 (unreleased)
 
+Features:
+
+- [GDScript](https://ampoule-kit.github.io/nelix/language-setup.html#gdscript) is one of the languages that Nelix sets up for you. It downloads Godot and runs it without a window, and ends it when you quit. To use a Godot editor that is open, as before, set `language-servers = ["godot"]` for `gdscript`
+- `port-arg` in `languages.toml` starts [language servers that listen on a port](https://ampoule-kit.github.io/nelix/languages.html#language-servers)
+
 Packaging:
 
 - [Install Nelix with Homebrew](https://ampoule-kit.github.io/nelix/install.html#homebrew) on macOS and Linux: `brew install ampoule-kit/tap/nelix`

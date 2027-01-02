@@ -9,6 +9,7 @@
 #   if it isn't a program itself, with `options` for that.
 # - `downloads` has an address for each platform, or one for `any`. `glibc` marks programs that
 #   don't start on Alpine Linux and NixOS.
+#   `run` names the file of the program if that isn't the same in every build.
 # - `npm` and `go` packages are listed with their dependencies in the `locks` folder.
 # - `requires` names programs below that must be installed already.
 # - `runtime` marks what is only installed because another tool runs on it.
@@ -385,6 +386,42 @@ macos-x86_64 = { url = "https://github.com/mvdan/sh/releases/download/v{version}
 macos-aarch64 = { url = "https://github.com/mvdan/sh/releases/download/v{version}/shfmt_v{version}_darwin_arm64" , sha256 = "f47c095e05b61181986ae2043ff5025b6b7232ac194a75f519ab3f8e364653a9", size = 3493026 }
 windows-x86_64 = { url = "https://github.com/mvdan/sh/releases/download/v{version}/shfmt_v{version}_windows_amd64.exe" , sha256 = "78a8d36b2e43fb791f47e34a8185f0252da0111dba89f86bc66482d0815859a5", size = 3917824 }
 
+[[tool]]
+name = "godot"
+about = "Language server for GDScript, which is the Godot editor without a window"
+version = "4.8"
+license = "MIT"
+homepage = "https://godotengine.org"
+
+[tool.commands]
+godot = { run = "Contents/MacOS/Godot" }
+
+[tool.downloads]
+linux-x86_64 = { url = "https://github.com/godotengine/godot/releases/download/{version}-stable/Godot_v{version}-stable_linux.x86_64.zip", run = "Godot_v{version}-stable_linux.x86_64", glibc = true , sha256 = "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893", size = 66987858 }
+linux-aarch64 = { url = "https://github.com/godotengine/godot/releases/download/{version}-stable/Godot_v{version}-stable_linux.arm64.zip", run = "Godot_v{version}-stable_linux.arm64", glibc = true , sha256 = "0d9b5588338eec74d190e0b48f2c5667a67dbfc6571be2ef1372a1363fdda8eb", size = 63653579 }
+macos-x86_64 = { url = "https://github.com/godotengine/godot/releases/download/{version}-stable/Godot_v{version}-stable_macos.x86_64.zip" , sha256 = "257f25b6b488a922db01ada7bb417284d77b8655cde27bb7f52a2835db39fdde", size = 73182159 }
+macos-aarch64 = { url = "https://github.com/godotengine/godot/releases/download/{version}-stable/Godot_v{version}-stable_macos.arm64.zip" , sha256 = "dfeed8673bc0795672fd895cec7ec0b0a7fe11185b1bff75cfe9883af6f1868a", size = 66346009 }
+windows-x86_64 = { url = "https://github.com/godotengine/godot/releases/download/{version}-stable/Godot_v{version}-stable_win64.exe.zip", run = "Godot_v{version}-stable_win64_console.exe" , sha256 = "a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001", size = 70001334 }
+windows-aarch64 = { url = "https://github.com/godotengine/godot/releases/download/{version}-stable/Godot_v{version}-stable_windows_arm64.exe.zip", run = "Godot_v{version}-stable_windows_arm64_console.exe" , sha256 = "3fa3b3305fc8b419947a8e08a9cba71dd373ad1787434cc4999577090b633af5", size = 70380193 }
+
+[[tool]]
+name = "gdscript-formatter"
+about = "Formatter for GDScript"
+version = "0.28.0"
+license = "MIT"
+homepage = "https://github.com/GDQuest/GDScript-formatter"
+
+[tool.commands]
+gdscript-formatter = { run = "gdscript-formatter" }
+
+[tool.downloads]
+linux-x86_64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/download/{version}/gdscript-formatter-{version}-linux-x86_64.zip", run = "gdscript-formatter-{version}-linux-x86_64", glibc = true , sha256 = "c59a96c0de55f98568945eb60c91de6d20e994545cb36145425ec1558174de04", size = 1010789 }
+linux-aarch64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/download/{version}/gdscript-formatter-{version}-linux-aarch64.zip", run = "gdscript-formatter-{version}-linux-aarch64", glibc = true , sha256 = "8afb2ed4ef8f4855b3e614f91ffc348178bad8c1d6e9e8d6365722b500f2731c", size = 915032 }
+macos-x86_64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/download/{version}/gdscript-formatter-{version}-macos-x86_64.zip", run = "gdscript-formatter-{version}-macos-x86_64" , sha256 = "2cc2afd702f3c1474b24723676de3c81ae59d5f17b0cf196333df70beac5aa84", size = 961387 }
+macos-aarch64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/download/{version}/gdscript-formatter-{version}-macos-aarch64.zip", run = "gdscript-formatter-{version}-macos-aarch64" , sha256 = "2b7a6b701028a8664859ab65c4c8e234e73c6bb55daf4c4f2831dfc8265d244e", size = 882723 }
+windows-x86_64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/download/{version}/gdscript-formatter-{version}-windows-x86_64.exe.zip", run = "gdscript-formatter-{version}-windows-x86_64.exe" , sha256 = "f4012ceb0ece52af7e0f617ceb267fee386512b51b0808f12743667b01ad7626", size = 900839 }
+windows-aarch64 = { url = "https://github.com/GDQuest/GDScript-formatter/releases/download/{version}/gdscript-formatter-{version}-windows-aarch64.exe.zip", run = "gdscript-formatter-{version}-windows-aarch64.exe" , sha256 = "02858a0cee92616b1b23ecf1ca977e6c9443f70df2e3bd5c11634d33fd55db19", size = 814376 }
+
 [[language]]
 name = "Rust"
 ids = ["rust"]
@@ -493,3 +530,9 @@ formatters = [
     { name = "yaml-language-server" },
     { name = "Prettier", tool = "prettier", command = "prettier", args = ["--stdin-filepath", "%{file_path_absolute}"] },
 ]
+
+[[language]]
+name = "GDScript"
+ids = ["gdscript"]
+servers = [{ server = "godot-headless", tool = "godot", name = "Godot", help = "Runs without a window" }]
+formatters = [{ name = "GDScript Formatter", tool = "gdscript-formatter", command = "gdscript-formatter" }]

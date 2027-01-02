@@ -86,7 +86,7 @@
 | freebasic | ✓ | ✓ | ✓ | ✓ |  |  |  |
 | fsharp | ✓ |  |  |  | ✓ |  | `fsautocomplete` |
 | gas | ✓ | ✓ |  |  |  |  | `asm-lsp` |
-| gdscript | ✓ | ✓ | ✓ | ✓ | ✓ |  | `ncat` |
+| gdscript | ✓ | ✓ | ✓ | ✓ | ✓ |  | `godot` |
 | gemini | ✓ |  |  |  |  |  |  |
 | gherkin | ✓ |  |  |  |  |  |  |
 | ghostty | ✓ |  |  |  |  |  | `ghostty-ls` |

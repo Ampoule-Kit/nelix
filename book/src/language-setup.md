@@ -25,6 +25,27 @@ Python. Nelix downloads its own copy of those, which other programs don't see.
 If you don't want to be asked, choose **Never** when Nelix offers to set up a
 language, or turn off `lsp.offer-setup`.
 
+### GDScript
+
+The language server for GDScript is part of Godot, so Nelix downloads Godot itself and
+runs it without a window. You don't need to have the Godot editor open.
+
+- It starts when you open a script in a folder with a `project.godot`, or below one.
+  The first time, Godot imports the whole project, which can take a while.
+- Like the Godot editor, it creates a `.godot` folder in the project and a `.uid` file
+  for each script, and runs the plugins and `@tool` scripts of the project. Nelix only
+  starts it in a [trusted workspace](./workspace-trust.md).
+- It ends when you quit Nelix, or with `:lsp-stop`.
+
+To use a Godot editor that is open instead, put this in your `languages.toml`. It needs
+the program `ncat`:
+
+```toml
+[[language]]
+name = "gdscript"
+language-servers = ["godot"]
+```
+
 ## Installed tools
 
 Nelix downloads a tool only after you turn on a language or accept an update. Each

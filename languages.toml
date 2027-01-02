@@ -192,7 +192,8 @@ sourcepawn-studio = { command = "sourcepawn-studio" }
 luau = { command = "luau-lsp", args = ["lsp"] }
 ebnfer = { command = "ebnfer" }
 zizmor = { command = "zizmor", args = ["--lsp"]}
-godot = { command = "ncat", args = ["127.0.0.1", "6005"] }
+godot = { command = "ncat", args = ["127.0.0.1", "6005"] } # a Godot editor that is open
+godot-headless = { command = "godot", args = ["--editor", "--headless"], port-arg = "--lsp-port {}", required-root-patterns = ["project.godot"] }
 
 [language-server.actions-language-server]
 command = "actions-languageserver"
@@ -2646,7 +2647,7 @@ auto-format = true
 formatter = { command = "gdformat", args = ["-"] }
 comment-tokens = ["#", "##"]
 indent = { tab-width = 4, unit = "\t" }
-language-servers = [ "godot" ]
+language-servers = [ "godot-headless" ]
 
 [[grammar]]
 name = "gdscript"

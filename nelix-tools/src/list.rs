@@ -82,6 +82,8 @@ pub struct Command {
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct Download {
     pub url: String,
+    /// The file of the program, if this build names it differently. `{version}` is filled in.
+    pub run: Option<String>,
     #[serde(default)]
     pub sha256: String,
     #[serde(default)]
@@ -277,6 +279,18 @@ impl Tool {
         download.url.replace("{version}", &self.version)
     }
 
+    /// The commands, with the names that the files have in the build for a platform.
+    pub fn commands_on(&self, platform: &Platform) -> BTreeMap<String, Command> {
+        let mut commands = self.commands.clone();
+        if let Some(run) = self.download(platform).and_then(|build| build.run.as_ref()) {
+            for command in commands.values_mut() {
+                command.run = run.replace("{version}", &self.version);
+                command.run_windows = Some(command.run.clone());
+            }
+        }
+        commands
+    }
+
     /// The bytes to download, if that is known.
     pub fn download_size(&self, platform: &Platform) -> Option<u64> {
         self.size
@@ -419,6 +433,25 @@ mod test {
         let prettier = list.tool("prettier").unwrap();
         let result = list.check(prettier, &platform("linux", "x86_64"));
         assert!(matches!(result, Err(Error::NeedsGlibc { tool }) if tool == "node"));
+    }
+
+    #[test]
+    fn a_build_can_name_its_program_differently() {
+        let godot = List::get().tool("godot").unwrap();
+        let file = |os, arch| {
+            let platform = platform(os, arch);
+            godot.commands_on(&platform)["godot"].file(os == "windows")
+        };
+        let version = &godot.version;
+        assert_eq!(
+            file("linux", "x86_64"),
+            format!("Godot_v{version}-stable_linux.x86_64")
+        );
+        assert_eq!(
+            file("windows", "x86_64"),
+            format!("Godot_v{version}-stable_win64_console.exe")
+        );
+        assert_eq!(file("macos", "aarch64"), "Contents/MacOS/Godot");
     }
 
     #[test]
