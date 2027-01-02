@@ -17,3 +17,4 @@
 | YAML | yaml-language-server |  | yaml-language-server, Prettier |  |
 | GDScript | Godot |  | GDScript Formatter |  |
 | TOML | tombi |  | The language server |  |
+| Markdown | marksman |  | Prettier |  |

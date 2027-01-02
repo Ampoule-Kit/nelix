@@ -440,6 +440,24 @@ macos-aarch64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v
 windows-x86_64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v{version}/tombi-cli-{version}-x86_64-pc-windows-msvc.zip" , sha256 = "4b8efb030559909f8026e9b49877be899492ca8b067c9657e7470edb08dbbb4b", size = 11776368 }
 windows-aarch64 = { url = "https://github.com/tombi-toml/tombi/releases/download/v{version}/tombi-cli-{version}-aarch64-pc-windows-msvc.zip" , sha256 = "c2669dc063ee376e8e9c13116bb0dc137a53cabe62e979092dbe51927ce889a4", size = 10889161 }
 
+[[tool]]
+name = "marksman"
+about = "Language server for Markdown"
+version = "2026-12-18"
+license = "MIT"
+homepage = "https://github.com/artempyanykh/marksman"
+
+[tool.commands]
+marksman = { run = "marksman" }
+
+# The builds for musl need its loader and a shared C++ library, so they only start on Alpine Linux.
+[tool.downloads]
+linux-x86_64 = { url = "https://github.com/artempyanykh/marksman/releases/download/{version}/marksman-linux-x64", glibc = true , sha256 = "17fefa47545f798cea8b92fe28a4a1e12c9bde016035c0f040a9cca363ca2f84", size = 22889635 }
+linux-aarch64 = { url = "https://github.com/artempyanykh/marksman/releases/download/{version}/marksman-linux-arm64", glibc = true , sha256 = "63ee15f8e766cdc1dc9546a15755077af7adf02b46777eb3b579e9ad1b79e7d0", size = 22221245 }
+macos-x86_64 = { url = "https://github.com/artempyanykh/marksman/releases/download/{version}/marksman-macos" , sha256 = "d4ac666180fa1489ac2a9018e0a767cea07805c0ffcb45890477abb4db66b7ab", size = 43852249 }
+macos-aarch64 = { url = "https://github.com/artempyanykh/marksman/releases/download/{version}/marksman-macos" , sha256 = "d4ac666180fa1489ac2a9018e0a767cea07805c0ffcb45890477abb4db66b7ab", size = 43852249 }
+windows-x86_64 = { url = "https://github.com/artempyanykh/marksman/releases/download/{version}/marksman.exe" , sha256 = "549108489d30436c98e8a565707d8eea339375ad72b54109209b1d3e19398ae1", size = 20844576 }
+
 [[language]]
 name = "Rust"
 ids = ["rust"]
@@ -559,3 +577,9 @@ formatters = [{ name = "GDScript Formatter", tool = "gdscript-formatter", comman
 name = "TOML"
 ids = ["toml", "jjconfig", "miseconfig", "cross-config", "git-cliff-config"]
 servers = [{ server = "tombi", tool = "tombi" }]
+
+[[language]]
+name = "Markdown"
+ids = ["markdown"]
+servers = [{ server = "marksman", tool = "marksman" }]
+formatters = [{ name = "Prettier", tool = "prettier", command = "prettier", args = ["--stdin-filepath", "%{file_path_absolute}"] }]

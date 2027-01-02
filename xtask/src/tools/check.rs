@@ -36,6 +36,7 @@ const SAMPLES: &[(&str, &str, &str)] = &[
     ("json", "sample.json", "{\"a\":1}\n"),
     ("yaml", "sample.yaml", "a:   1\n"),
     ("gdscript", "sample.gd", "func  a( ):\n\tpass\n"),
+    ("markdown", "sample.md", "* a\n"),
 ];
 
 /// Installs tools in an empty folder and starts them. A tool that has no build for this computer

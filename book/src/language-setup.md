@@ -59,6 +59,11 @@ array-values-order.enabled = false
 table-keys-order.enabled = false
 ```
 
+### Markdown
+
+Marksman reports broken links only inside a project: a git repository, or a folder with a
+`.marksman.toml`, which can be empty.
+
 ## Installed tools
 
 Nelix downloads a tool only after you turn on a language or accept an update. Each
