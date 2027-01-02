@@ -201,10 +201,7 @@ pub(super) fn lsp_stop(
     }
     let doc = doc!(cx.editor);
 
-    let language_servers: Vec<_> = doc
-        .language_servers()
-        .map(|ls| ls.name().to_string())
-        .collect();
+    let language_servers: Vec<_> = doc.started_language_servers().map(str::to_owned).collect();
     let language_servers = if args.is_empty() {
         language_servers
     } else {

@@ -2,17 +2,21 @@
 
 use std::{
     fs::File,
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader, Read, Write},
+    net::{Ipv4Addr, TcpListener, TcpStream},
     path::Path,
     process::{Command, Stdio},
     sync::mpsc,
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nelix_core::{config::default_lang_config, syntax::config::Configuration};
 use nelix_loader::tools::script_name;
-use nelix_stdx::Url;
+use nelix_stdx::{
+    Url,
+    process::{Tether, tethered},
+};
 use nelix_tools::{Cancel, Error, FormatterOption, Installer, Language, List, Platform, Store};
 use serde_json::{Value, json};
 
@@ -31,6 +35,9 @@ const SAMPLES: &[(&str, &str, &str)] = &[
     ("css", "sample.css", "a{color:red}\n"),
     ("json", "sample.json", "{\"a\":1}\n"),
     ("yaml", "sample.yaml", "a:   1\n"),
+    ("gdscript", "sample.gd", "func  a( ):\n\tpass\n"),
+    ("markdown", "sample.md", "* a\n"),
+    ("dockerfile", "Dockerfile", "from  alpine\n"),
 ];
 
 /// Installs tools in an empty folder and starts them. A tool that has no build for this computer
@@ -105,7 +112,10 @@ pub fn check(names: &[String]) -> Result<(), DynError> {
 }
 
 fn command(bin: &Path, name: &str) -> Result<Command, DynError> {
-    let mut command = Command::new(bin.join(script_name(name)));
+    with_tools(Command::new(bin.join(script_name(name))), bin)
+}
+
+fn with_tools(mut command: Command, bin: &Path) -> Result<Command, DynError> {
     // Some servers start the other tools themselves.
     let path = std::env::var_os("PATH").unwrap_or_default();
     let dirs = std::iter::once(bin.to_owned()).chain(std::env::split_paths(&path));
@@ -166,17 +176,43 @@ fn start_server(bin: &Path, config: &Configuration, server: &str) -> Result<(), 
         .get(server)
         .ok_or("it isn't configured")?;
     let dir = tempfile::tempdir()?;
+    // Some only start in a project.
+    std::fs::write(dir.path().join("project.godot"), "config_version=5\n")?;
     let errors = dir.path().join("errors");
-    let mut child = command(bin, &server.command)?
-        .args(&server.args)
+    let port = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?
+        .local_addr()?
+        .port();
+    let mut command = if let Some(port_arg) = &server.port_arg {
+        let port_arg = port_arg.replace("{}", &port.to_string());
+        let args = server.args.iter().map(String::as_str);
+        let program = bin.join(script_name(&server.command));
+        with_tools(tethered(&program, args.chain(port_arg.split(' '))), bin)?
+    } else {
+        let mut command = command(bin, &server.command)?;
+        command.args(&server.args);
+        command
+    };
+    let mut child = command
         .envs(&server.environment)
         .current_dir(&dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(File::create(&errors)?)
         .spawn()?;
-    let mut input = child.stdin.take().ok_or("no input")?;
-    let output = child.stdout.take().ok_or("no output")?;
+    let stdin = child.stdin.take().ok_or("no input")?;
+    let mut stdout = child.stdout.take().ok_or("no output")?;
+    let tether = match server.port_arg {
+        Some(_) => Some(Tether::attach(child.id())?),
+        None => None,
+    };
+    let (mut input, output): (Box<dyn Write>, Box<dyn Read + Send>) = if tether.is_some() {
+        let server = connect(port)?;
+        // It would stop if nobody read what it prints.
+        thread::spawn(move || std::io::copy(&mut stdout, &mut std::io::sink()));
+        (Box::new(server.try_clone()?), Box::new(server))
+    } else {
+        (Box::new(stdin), Box::new(stdout))
+    };
     let (sender, receiver) = mpsc::channel();
     // It ends with the server.
     thread::spawn(move || {
@@ -223,9 +259,21 @@ fn start_server(bin: &Path, config: &Configuration, server: &str) -> Result<(), 
     drop(input);
     // Most stop by themselves now.
     thread::sleep(Duration::from_millis(500));
+    drop(tether);
     child.kill().ok();
     child.wait()?;
     result
+}
+
+fn connect(port: u16) -> Result<TcpStream, DynError> {
+    let started = Instant::now();
+    loop {
+        match TcpStream::connect((Ipv4Addr::LOCALHOST, port)) {
+            Ok(stream) => return Ok(stream),
+            Err(err) if started.elapsed() > START_TIMEOUT => return Err(err.into()),
+            Err(_) => thread::sleep(Duration::from_millis(100)),
+        }
+    }
 }
 
 fn send(input: &mut impl Write, message: &Value) -> std::io::Result<()> {

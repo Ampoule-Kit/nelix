@@ -25,6 +25,50 @@ Python. Nelix downloads its own copy of those, which other programs don't see.
 If you don't want to be asked, choose **Never** when Nelix offers to set up a
 language, or turn off `lsp.offer-setup`.
 
+### GDScript
+
+The language server for GDScript is part of Godot, so Nelix downloads Godot itself and
+runs it without a window. You don't need to have the Godot editor open.
+
+- It starts when you open a script in a folder with a `project.godot`, or below one.
+  The first time, Godot imports the whole project, which can take a while.
+- Like the Godot editor, it creates a `.godot` folder in the project and a `.uid` file
+  for each script, and runs the plugins and `@tool` scripts of the project. Nelix only
+  starts it in a [trusted workspace](./workspace-trust.md).
+- It ends when you quit Nelix, or with `:lsp-stop`.
+
+To use a Godot editor that is open instead, put this in your `languages.toml`. It needs
+the program `ncat`:
+
+```toml
+[[language]]
+name = "gdscript"
+language-servers = ["godot"]
+```
+
+### TOML
+
+Tombi knows the format of common files such as `Cargo.toml` and `pyproject.toml`, which it
+downloads from [Schema Store](https://www.schemastore.org). When you format one of these,
+it also sorts the tables and keys in it. To keep your own order, put a `tombi.toml` in the
+project:
+
+```text
+[schema.format.rules]
+array-values-order.enabled = false
+table-keys-order.enabled = false
+```
+
+### Markdown
+
+Marksman reports broken links only inside a project: a git repository, or a folder with a
+`.marksman.toml`, which can be empty.
+
+### Dockerfile
+
+There is no build of dockerfmt for Windows. Formatting uses the language server there,
+which only corrects the indentation.
+
 ## Installed tools
 
 Nelix downloads a tool only after you turn on a language or accept an update. Each

@@ -44,6 +44,24 @@ impl SlowServer {
         timeout: u64,
         language_server: &str,
     ) -> anyhow::Result<Self> {
+        let mut server = Self::build(text, reply, timeout, language_server, "")?;
+        server.wait_until_initialized().await;
+        Ok(server)
+    }
+
+    /// A server that listens on a port, which may not be ready yet.
+    fn on_port(reply: &str, timeout: u64) -> anyhow::Result<Self> {
+        let port_arg = r#"port-arg = "--port {}""#;
+        Self::build("text\n", reply, timeout, r#""fake""#, port_arg)
+    }
+
+    fn build(
+        text: &str,
+        reply: &str,
+        timeout: u64,
+        language_server: &str,
+        port_arg: &str,
+    ) -> anyhow::Result<Self> {
         let dir = tempfile::tempdir()?;
         let root = nelix_stdx::path::canonicalize(dir.path());
         let path = root.join("file.fake");
@@ -54,6 +72,7 @@ impl SlowServer {
             command = '{}'
             args = ['{}', '{reply}']
             timeout = {timeout}
+            {port_arg}
 
             [[language]]
             name = "text"
@@ -72,14 +91,15 @@ impl SlowServer {
             .with_lang_loader(test_syntax_loader(Some(languages)))
             .with_file(&path, None)
             .build()?;
-        let mut server = Self { app, path, dir };
-        server
-            .wait_until(|app| {
-                let mut servers = app.editor.language_servers.iter_clients();
-                servers.any(|server| server.is_initialized())
-            })
-            .await;
-        Ok(server)
+        Ok(Self { app, path, dir })
+    }
+
+    async fn wait_until_initialized(&mut self) {
+        self.wait_until(|app| {
+            let mut servers = app.editor.language_servers.iter_clients();
+            servers.any(|server| server.is_initialized())
+        })
+        .await;
     }
 
     /// Lets the server send what it held back.
@@ -753,5 +773,78 @@ async fn servers_are_told_what_other_programs_change() -> anyhow::Result<()> {
         .await;
     server.run_for_a_while().await;
     assert_eq!(changes().lines().count(), count + 1, "{}", changes());
+    server.close().await
+}
+
+/// The process that was started for [`SlowServer::on_port`].
+#[cfg(unix)]
+async fn process_on_port(server: &mut SlowServer) -> String {
+    let log = server.dir.path().join("release.port");
+    server
+        .wait_until(|_| std::fs::read_to_string(&log).is_ok_and(|port| !port.is_empty()))
+        .await;
+    std::fs::read_to_string(log).unwrap()
+}
+
+/// Waits until no process has the port in its arguments, neither the server nor what watches it.
+#[cfg(unix)]
+async fn assert_ends(port: &str) {
+    let argument = format!("--port {port}");
+    let started = Instant::now();
+    loop {
+        let output = std::process::Command::new("ps")
+            .args(["-A", "-o", "args="])
+            .output()
+            .unwrap();
+        let processes = String::from_utf8_lossy(&output.stdout);
+        let Some(left) = processes.lines().find(|line| line.contains(&argument)) else {
+            return;
+        };
+        assert!(started.elapsed() < PATIENCE, "{left} still runs");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_on_a_port_ends_with_the_editor() -> anyhow::Result<()> {
+    let mut server = SlowServer::on_port("result", 20)?;
+    let port = process_on_port(&mut server).await;
+    server.wait_until_initialized().await;
+    assert_eq!(opened_files(&mut server, 1).await?.len(), 1);
+    server.close().await?;
+    assert_ends(&port).await;
+    Ok(())
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_on_a_port_ends_when_it_is_stopped() -> anyhow::Result<()> {
+    let mut server = SlowServer::on_port("result", 20)?;
+    let port = process_on_port(&mut server).await;
+    server.wait_until_initialized().await;
+    server.press(":lsp-stop<ret>").await?;
+    assert_ends(&port).await;
+    server.close().await
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_on_a_port_can_be_stopped_before_it_listens() -> anyhow::Result<()> {
+    let mut server = SlowServer::on_port("slow-start", 20)?;
+    let port = process_on_port(&mut server).await;
+    server.press(":lsp-stop<ret>").await?;
+    assert_ends(&port).await;
+    server.close().await
+}
+
+/// A server may load a large project before it listens.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_on_a_port_may_take_longer_to_start_than_to_answer() -> anyhow::Result<()> {
+    let mut server = SlowServer::on_port("slow-start", 1)?;
+    server.run_for_a_while().await;
+    server.run_for_a_while().await;
+    server.release()?;
+    server.wait_until_initialized().await;
     server.close().await
 }

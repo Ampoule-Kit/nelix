@@ -480,10 +480,17 @@ fn parts(
         ));
     }
     if !language.formatters.is_empty() {
+        let formatter = match choices.formatter {
+            Some(option) => &option.name,
+            None if language_setup::has_own_formatter(language, &files.languages, is_there) => {
+                "Your own"
+            }
+            None => "None",
+        };
         rows.push(row(
             Part::Formatter,
             "Formatter",
-            choices.formatter.map_or("Your own", |option| &option.name),
+            formatter,
             "Lays out the code when you format it",
         ));
     }

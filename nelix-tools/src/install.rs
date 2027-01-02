@@ -141,7 +141,8 @@ impl Installer<'_> {
         }
         self.cancel.check()?;
 
-        for command in tool.commands.values() {
+        let commands = tool.commands_on(&self.platform);
+        for command in commands.values() {
             let file = contents.join(command.file(self.is_windows()));
             unpack::make_executable(&file)
                 .with_context(|| format!("the package of {} has no {}", tool.name, command.run))?;
@@ -153,7 +154,7 @@ impl Installer<'_> {
                 run: self.program(runtime),
             }),
             size: size_on_disk(&contents),
-            commands: tool.commands.clone(),
+            commands,
         };
         self.store
             .add_package(&tool.name, &tool.version, &contents, &package)?;
@@ -162,7 +163,8 @@ impl Installer<'_> {
 
     /// The file of the first command.
     fn program(&self, tool: &Tool) -> String {
-        let command = tool.commands.values().next();
+        let commands = tool.commands_on(&self.platform);
+        let command = commands.values().next();
         command.map_or_else(String::new, |command| command.file(self.is_windows()))
     }
 

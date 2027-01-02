@@ -1,6 +1,9 @@
 //! Running a program so that it can be stopped together with everything it started.
 
+mod tether;
+
 pub use imp::*;
+pub use tether::{Tether, tethered};
 
 #[cfg(unix)]
 mod imp {

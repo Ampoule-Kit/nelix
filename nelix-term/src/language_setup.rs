@@ -229,6 +229,19 @@ impl Choices {
     }
 }
 
+/// Whether files are formatted with a program that isn't one of the options.
+pub fn has_own_formatter(language: &Language, config: &Configuration, is_there: IsThere) -> bool {
+    let id = language.ids.first();
+    let formatter = id
+        .and_then(|id| config_of(config, id))
+        .and_then(|language| language.formatter.as_ref());
+    formatter.is_some_and(|formatter| {
+        let command = Some(formatter.command.as_str());
+        let mut options = language.formatters.iter();
+        is_there(&formatter.command) && !options.any(|option| option.command.as_deref() == command)
+    })
+}
+
 pub fn formats_on_save(language: &Language, config: &Configuration) -> bool {
     let id = language.ids.first();
     id.and_then(|id| config_of(config, id))
@@ -334,7 +347,7 @@ fn stop_unused_servers(editor: &mut Editor, language: &Language) {
         let is_of_language = document
             .language_id()
             .is_some_and(|id| language.ids.iter().any(|other| other == id));
-        let names = document.language_servers().map(|ls| ls.name().to_owned());
+        let names = document.started_language_servers().map(str::to_owned);
         if is_of_language {
             unused.extend(names);
         } else {
@@ -502,6 +515,14 @@ mod test {
         assert_eq!(servers[0].name, "basedpyright");
         use nelix_core::syntax::config::LanguageServerFeature::Format;
         assert!(servers[1].name == "ruff" && servers[1].has_feature(Format));
+    }
+
+    #[test]
+    fn a_formatter_that_is_missing_is_not_your_own() {
+        let gdscript = language("GDScript");
+        let config = config("[[language]]\nname = \"gdscript\"\nformatter.command = \"mine\"");
+        assert!(has_own_formatter(gdscript, &config, &|command| command == "mine"));
+        assert!(!has_own_formatter(gdscript, &config, &|_| false));
     }
 
     #[test]

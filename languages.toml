@@ -86,7 +86,7 @@ ltex-ls = { command = "ltex-ls" }
 ltex-ls-plus = { command = "ltex-ls-plus" }
 markdoc-ls = { command = "markdoc-ls", args = ["--stdio"] }
 markdown-oxide = { command = "markdown-oxide" }
-marksman = { command = "marksman", args = ["server"] }
+marksman = { command = "marksman", args = ["server"], environment = { DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "1" } } # so that it starts without ICU
 metals = { command = "metals", config = { "isHttpEnabled" = true, metals = { inlayHints = { typeParameters = {enable = true} , hintsInPatternMatch = {enable = true} }  } } }
 mesonlsp = { command = "mesonlsp", args = ["--lsp"] }
 mint = { command = "mint", args = ["tool", "ls"] }
@@ -192,7 +192,8 @@ sourcepawn-studio = { command = "sourcepawn-studio" }
 luau = { command = "luau-lsp", args = ["lsp"] }
 ebnfer = { command = "ebnfer" }
 zizmor = { command = "zizmor", args = ["--lsp"]}
-godot = { command = "ncat", args = ["127.0.0.1", "6005"] }
+godot = { command = "ncat", args = ["127.0.0.1", "6005"] } # a Godot editor that is open
+godot-headless = { command = "godot", args = ["--editor", "--headless"], port-arg = "--lsp-port {}", required-root-patterns = ["project.godot"] }
 
 [language-server.actions-language-server]
 command = "actions-languageserver"
@@ -430,7 +431,7 @@ file-types = [
   { glob = "staticcheck.conf" },
 ]
 comment-token = "#"
-language-servers = [ "taplo", "tombi" ]
+language-servers = [ "tombi", "taplo" ]
 indent = { tab-width = 2, unit = "  " }
 
 [[grammar]]
@@ -2646,7 +2647,7 @@ auto-format = true
 formatter = { command = "gdformat", args = ["-"] }
 comment-tokens = ["#", "##"]
 indent = { tab-width = 4, unit = "\t" }
-language-servers = [ "godot" ]
+language-servers = [ "godot-headless" ]
 
 [[grammar]]
 name = "gdscript"
@@ -4004,7 +4005,7 @@ injection-regex = "jjconfig"
 grammar = "toml"
 file-types = [{ glob = "jj/config.toml" }, { glob = "jj/**/*.toml" }, { glob = ".jj/repo/*.toml" }]
 comment-token = "#"
-language-servers = [ "taplo", "tombi" ]
+language-servers = [ "tombi", "taplo" ]
 indent = { tab-width = 2, unit = "  " }
 
 [[language]]
@@ -4054,7 +4055,7 @@ file-types = [
   { glob = ".config/mise/conf.d/*.toml" },
 ]
 comment-token = "#"
-language-servers = [ "taplo", "tombi" ]
+language-servers = [ "tombi", "taplo" ]
 indent = { tab-width = 2, unit = "  " }
 
 [[language]]
@@ -5160,7 +5161,7 @@ injection-regex = "cross(-config)"
 grammar = "toml"
 comment-token = "#"
 file-types = [{glob = "Cross.toml"}]
-language-servers = [ "taplo", "tombi" ]
+language-servers = [ "tombi", "taplo" ]
 indent = { tab-width = 2, unit = "  " }
 
 [[language]]
@@ -5170,7 +5171,7 @@ injection-regex = "git-cliff(-config)"
 grammar = "toml"
 comment-token = "#"
 file-types = [{ glob = "cliff.toml" }]
-language-servers = ["taplo", "tombi"]
+language-servers = [ "tombi", "taplo" ]
 indent = { tab-width = 2, unit = "  " }
 
 [[language]]

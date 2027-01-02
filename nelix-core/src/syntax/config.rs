@@ -448,6 +448,9 @@ pub struct LanguageServerConfiguration {
     pub timeout: u64,
     #[serde(default)]
     pub required_root_patterns: Option<GlobSet>,
+    /// The argument with the port, for a server that listens on one. `{}` is replaced by a free one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub port_arg: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

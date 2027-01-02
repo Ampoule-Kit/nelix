@@ -15,3 +15,7 @@
 | CSS | vscode-css-language-server |  | vscode-css-language-server, Prettier |  |
 | JSON | vscode-json-language-server |  | vscode-json-language-server, Prettier |  |
 | YAML | yaml-language-server |  | yaml-language-server, Prettier |  |
+| GDScript | Godot |  | GDScript Formatter |  |
+| TOML | tombi |  | The language server |  |
+| Markdown | marksman |  | Prettier |  |
+| Dockerfile | docker-langserver |  | dockerfmt |  |

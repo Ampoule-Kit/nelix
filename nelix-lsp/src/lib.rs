@@ -3,6 +3,7 @@ pub mod file_event;
 mod file_operations;
 pub mod jsonrpc;
 mod lines;
+mod port;
 mod transport;
 
 use arc_swap::ArcSwap;
@@ -960,6 +961,7 @@ fn start_client(
         id,
         name,
         ls_config.timeout,
+        ls_config.port_arg.as_deref(),
     )?;
 
     let client = Arc::new(client);
@@ -968,6 +970,7 @@ fn start_client(
     let _client = client.clone();
     tokio::spawn(async move {
         use futures_util::TryFutureExt;
+        _client.wait_until_connected().await;
         let value = _client
             .capabilities
             .get_or_try_init(|| {
