@@ -52,6 +52,7 @@ fn lock_file(tool: &str) -> Option<&'static str> {
     locks![
         "basedpyright",
         "bash-language-server",
+        "docker-langserver",
         "prettier",
         "typescript-language-server",
         "vscode-langservers",

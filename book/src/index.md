@@ -38,7 +38,7 @@ before anything has changed.
 
 Open a Python, Rust or TypeScript file and Nelix offers to install its language
 server, linter and formatter. It does this for
-[18 common languages](language-setup.md), and colors
+[19 common languages](language-setup.md), and colors
 [hundreds more](supported-languages.md).
 
 </div>

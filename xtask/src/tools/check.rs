@@ -37,6 +37,7 @@ const SAMPLES: &[(&str, &str, &str)] = &[
     ("yaml", "sample.yaml", "a:   1\n"),
     ("gdscript", "sample.gd", "func  a( ):\n\tpass\n"),
     ("markdown", "sample.md", "* a\n"),
+    ("dockerfile", "Dockerfile", "from  alpine\n"),
 ];
 
 /// Installs tools in an empty folder and starts them. A tool that has no build for this computer

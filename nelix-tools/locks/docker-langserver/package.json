@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "dockerfile-language-server-nodejs": "0.15.0"
+  },
+  "private": true
+}

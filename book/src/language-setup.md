@@ -64,6 +64,11 @@ table-keys-order.enabled = false
 Marksman reports broken links only inside a project: a git repository, or a folder with a
 `.marksman.toml`, which can be empty.
 
+### Dockerfile
+
+There is no build of dockerfmt for Windows. Formatting uses the language server there,
+which only corrects the indentation.
+
 ## Installed tools
 
 Nelix downloads a tool only after you turn on a language or accept an update. Each

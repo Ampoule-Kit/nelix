@@ -18,3 +18,4 @@
 | GDScript | Godot |  | GDScript Formatter |  |
 | TOML | tombi |  | The language server |  |
 | Markdown | marksman |  | Prettier |  |
+| Dockerfile | docker-langserver |  | dockerfmt |  |
